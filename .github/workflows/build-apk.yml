@@ -38,11 +38,34 @@ jobs:
           mkdir -p android-app/app/src/main/java/com/shadowstrike/game
           mkdir -p android-app/app/src/main/res/layout
           mkdir -p android-app/app/src/main/res/values
+          mkdir -p android-app/app/src/main/res/mipmap-mdpi
+          mkdir -p android-app/app/src/main/res/mipmap-hdpi
+          mkdir -p android-app/app/src/main/res/mipmap-xhdpi
+          mkdir -p android-app/app/src/main/res/mipmap-xxhdpi
+          mkdir -p android-app/app/src/main/res/mipmap-xxxhdpi
           mkdir -p android-app/app/src/main/assets
 
           cp index.html android-app/app/src/main/assets/index.html
-          if [ -f lv_0_20261123181148_a6bce24c.mp4 ]; then
-            cp lv_0_20261123181148_a6bce24c.mp4 android-app/app/src/main/assets/lv_0_20261123181148_a6bce24c.mp4
+
+          if [ -f intro-video.mp4 ]; then
+            cp intro-video.mp4 android-app/app/src/main/assets/intro-video.mp4
+          fi
+
+          if [ -f Logo.jpg ]; then
+            cp Logo.jpg android-app/app/src/main/assets/Logo.jpg
+            if command -v convert >/dev/null 2>&1; then
+              convert Logo.jpg -resize 48x48! android-app/app/src/main/res/mipmap-mdpi/ic_launcher.png
+              convert Logo.jpg -resize 72x72! android-app/app/src/main/res/mipmap-hdpi/ic_launcher.png
+              convert Logo.jpg -resize 96x96! android-app/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+              convert Logo.jpg -resize 144x144! android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+              convert Logo.jpg -resize 192x192! android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            else
+              cp Logo.jpg android-app/app/src/main/res/mipmap-mdpi/ic_launcher.jpg
+              cp Logo.jpg android-app/app/src/main/res/mipmap-hdpi/ic_launcher.jpg
+              cp Logo.jpg android-app/app/src/main/res/mipmap-xhdpi/ic_launcher.jpg
+              cp Logo.jpg android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher.jpg
+              cp Logo.jpg android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.jpg
+            fi
           fi
 
           cat << 'EOF' > android-app/settings.gradle
@@ -184,7 +207,12 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > android-app/app/src/main/AndroidManifest.xml
+          ICON_NAME="ic_launcher"
+          if [ ! -f app/src/main/res/mipmap-mdpi/ic_launcher.png ] && [ -f app/src/main/res/mipmap-mdpi/ic_launcher.jpg ]; then
+            ICON_NAME="ic_launcher"
+          fi
+
+          cat << EOF > android-app/app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -192,6 +220,8 @@ jobs:
 
             <application
                 android:allowBackup="true"
+                android:icon="@mipmap/${ICON_NAME}"
+                android:roundIcon="@mipmap/${ICON_NAME}"
                 android:label="@string/app_name"
                 android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
 
