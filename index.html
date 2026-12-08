@@ -88,7 +88,7 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    pointer-events: auto;
+    pointer-events: none;
   }
 
   .hud-pill {
@@ -107,6 +107,7 @@
     letter-spacing: 0.03em;
     white-space: nowrap;
     color: var(--text-main);
+    pointer-events: none;
   }
 
   .hud-btn {
@@ -123,6 +124,7 @@
     justify-content: center;
     gap: 5px;
     cursor: pointer;
+    pointer-events: auto;
     touch-action: manipulation;
     white-space: nowrap;
     flex-shrink: 0;
@@ -203,6 +205,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-muted);
+    pointer-events: none;
     transition: border-color 0.2s ease, color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
   }
 
@@ -369,12 +372,14 @@
     background: rgba(6, 9, 14, 0.84);
     z-index: 20;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.18s ease;
+    transition: opacity 0.18s ease, visibility 0.18s ease;
   }
 
   .overlay.visible {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
   }
 
@@ -2658,6 +2663,13 @@
     return false;
   }
 
+  function normalizeCompanionCount(val, fallback = 5) {
+    if (val === null || val === undefined || val === '') return fallback;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return clamp(Math.floor(n), 0, SP_MAX_COMPANIONS);
+  }
+
   function loadProgress() {
     const raw = readStorage(STORAGE_KEY);
     if (!raw) return null;
@@ -2684,8 +2696,12 @@
         ? clamp(data.volume, 0, 1)
         : 0.85;
       const score = Number.isFinite(data.score) ? Math.max(0, Math.floor(data.score)) : 0;
-      const spCompanionCount = (typeof data.spCompanionCount === 'number' && Number.isFinite(data.spCompanionCount))
-        ? clamp(Math.floor(data.spCompanionCount), 0, SP_MAX_COMPANIONS)
+      const hasCompField = Object.prototype.hasOwnProperty.call(data, 'spCompanionCount') &&
+        data.spCompanionCount !== null &&
+        data.spCompanionCount !== undefined &&
+        data.spCompanionCount !== '';
+      const spCompanionCount = hasCompField
+        ? normalizeCompanionCount(data.spCompanionCount, 0)
         : null;
       return {
         levelIndex: lvlIdx,
@@ -2722,6 +2738,14 @@
     const score = Number.isFinite(o.score)
       ? Math.max(0, Math.floor(o.score))
       : defaultScore;
+    const hasOverrideComp = Object.prototype.hasOwnProperty.call(o, 'spCompanionCount') &&
+      o.spCompanionCount !== null &&
+      o.spCompanionCount !== undefined &&
+      o.spCompanionCount !== '';
+    const savedCompanionCount = hasOverrideComp
+      ? normalizeCompanionCount(o.spCompanionCount, 0)
+      : normalizeCompanionCount(state.spCompanionCount, 5);
+    state.spCompanionCount = savedCompanionCount;
     const payload = {
       version: 6,
       levelIndex: lvlIdx,
@@ -2729,13 +2753,7 @@
       laserCharges: lasers,
       laserKillProgress: killProg,
       score,
-      spCompanionCount: clamp(
-        Number.isFinite(Number(o.spCompanionCount))
-          ? Math.floor(Number(o.spCompanionCount))
-          : (Number.isFinite(Number(state.spCompanionCount)) ? Math.floor(Number(state.spCompanionCount)) : 5),
-        0,
-        SP_MAX_COMPANIONS
-      ),
+      spCompanionCount: savedCompanionCount,
       completedLevels: Array.from(state.completedLevels).sort((a, b) => a - b),
       muted: Boolean(Sound.muted),
       volume: clamp(Sound.volume, 0, 1)
@@ -2917,8 +2935,13 @@
   }
 
   function hasNavClear(x1, y1, x2, y2, obstacles, pad) {
+    const minX = (x1 < x2 ? x1 : x2) - pad;
+    const maxX = (x1 > x2 ? x1 : x2) + pad;
+    const minY = (y1 < y2 ? y1 : y2) - pad;
+    const maxY = (y1 > y2 ? y1 : y2) + pad;
     for (let i = 0; i < obstacles.length; i++) {
       const r = obstacles[i];
+      if (r.x > maxX || r.x + r.w < minX || r.y > maxY || r.y + r.h < minY) continue;
       if (segmentIntersectsRect(x1, y1, x2, y2, {
         x: r.x - pad,
         y: r.y - pad,
@@ -3065,15 +3088,35 @@
 
     const startEdges = [];
     const goalNeighbors = new Array(n).fill(false);
+    const localEdgeRadius = 600;
+    let foundGoalEdge = false;
 
     for (let i = 0; i < n; i++) {
       const nd = nodes[i];
       if (isEnemy && isPointInExpandedObstacles(nd.x, nd.y, ENEMY_NAV_CLEAR, obs)) continue;
-      if (hasNavClear(start.x, start.y, nd.x, nd.y, obs, clearPad)) {
-        startEdges.push({ to: i, w: dist(start.x, start.y, nd.x, nd.y) });
+      if (Math.abs(nd.x - start.x) <= localEdgeRadius && Math.abs(nd.y - start.y) <= localEdgeRadius) {
+        const ds = dist(start.x, start.y, nd.x, nd.y);
+        if (ds <= localEdgeRadius && hasNavClear(start.x, start.y, nd.x, nd.y, obs, clearPad)) {
+          startEdges.push({ to: i, w: ds });
+        }
       }
-      if (hasNavClear(nd.x, nd.y, goal.x, goal.y, obs, clearPad)) {
-        goalNeighbors[i] = true;
+      if (Math.abs(nd.x - goal.x) <= localEdgeRadius && Math.abs(nd.y - goal.y) <= localEdgeRadius) {
+        if (dist(nd.x, nd.y, goal.x, goal.y) <= localEdgeRadius && hasNavClear(nd.x, nd.y, goal.x, goal.y, obs, clearPad)) {
+          goalNeighbors[i] = true;
+          foundGoalEdge = true;
+        }
+      }
+    }
+    if (startEdges.length === 0 || !foundGoalEdge) {
+      for (let i = 0; i < n; i++) {
+        const nd = nodes[i];
+        if (isEnemy && isPointInExpandedObstacles(nd.x, nd.y, ENEMY_NAV_CLEAR, obs)) continue;
+        if (startEdges.length === 0 && hasNavClear(start.x, start.y, nd.x, nd.y, obs, clearPad)) {
+          startEdges.push({ to: i, w: dist(start.x, start.y, nd.x, nd.y) });
+        }
+        if (!foundGoalEdge && hasNavClear(nd.x, nd.y, goal.x, goal.y, obs, clearPad)) {
+          goalNeighbors[i] = true;
+        }
       }
     }
 
@@ -3203,8 +3246,18 @@
   }
 
   function resolveSpCompanionDeployment(requestedCount, availableCoins) {
-    const req = clamp(parseInt(requestedCount, 10) || 0, 0, SP_MAX_COMPANIONS);
+    const req = normalizeCompanionCount(requestedCount, 0);
     const coins = Math.max(0, Math.floor(availableCoins || 0));
+    if (req <= 0) {
+      return {
+        requested: 0,
+        deployed: 0,
+        spent: 0,
+        remaining: coins,
+        shortBy: 0,
+        maxAffordable: Math.min(SP_MAX_COMPANIONS, Math.floor(coins / COMPANION_COST))
+      };
+    }
     const maxAffordable = Math.floor(coins / COMPANION_COST);
     const deployed = clamp(Math.min(req, maxAffordable), 0, SP_MAX_COMPANIONS);
     const spent = deployed * COMPANION_COST;
@@ -3219,8 +3272,7 @@
   }
 
   function syncSpCompanionUI() {
-    const raw = parseInt(state.spCompanionCount, 10);
-    const count = clamp(Number.isNaN(raw) ? 5 : raw, 0, SP_MAX_COMPANIONS);
+    const count = normalizeCompanionCount(state.spCompanionCount, 5);
     state.spCompanionCount = count;
     const coins = getAvailableCoins();
     const dep = resolveSpCompanionDeployment(count, coins);
@@ -3265,9 +3317,7 @@
     cancelReviveCountdown();
     state.appMode = 'home';
     state.status = 'paused';
-    state.pointer.active = false;
-    activePointerIds.clear();
-    activeTouchIds.clear();
+    clearInputState();
     state.laserMode = false;
     state.laserDraft = null;
     hideAllOverlays();
@@ -3334,9 +3384,8 @@
     state.comboCount = 0;
     state.comboTimer = 0;
     state.allyEngageTimer = 0;
-    state.pointer.active = false;
-    activePointerIds.clear();
-    activeTouchIds.clear();
+    clearInputState();
+    state.keys.clear();
     state.playerLasers = [];
     if (opts.carryLasers) {
       state.levelStartLaserCharges = state.laserCharges;
@@ -3358,10 +3407,15 @@
     state.laserMode = false;
     state.laserDraft = null;
 
+    const chosenCompanions = normalizeCompanionCount(state.spCompanionCount, 5);
+    state.spCompanionCount = chosenCompanions;
     let allyCount = 0;
     let deployNotice = null;
-    if (opts.deployCompanions) {
-      const dep = resolveSpCompanionDeployment(state.spCompanionCount, state.score);
+    if (chosenCompanions === 0) {
+      allyCount = 0;
+      state.levelStartAllyCount = 0;
+    } else if (opts.deployCompanions) {
+      const dep = resolveSpCompanionDeployment(chosenCompanions, state.score);
       state.score = dep.remaining;
       state.levelStartScore = state.score;
       state.levelStartAllyCount = dep.deployed;
@@ -3379,15 +3433,11 @@
         }
       }
     } else if (opts.restartLevel) {
-      const savedAllies = parseInt(state.levelStartAllyCount, 10);
-      if (!Number.isNaN(savedAllies) && savedAllies >= 0) {
-        allyCount = clamp(savedAllies, 0, SP_MAX_COMPANIONS);
-      } else {
-        allyCount = resolveSpCompanionDeployment(state.spCompanionCount, state.score).deployed;
-        state.levelStartAllyCount = allyCount;
-      }
+      const savedAllies = normalizeCompanionCount(state.levelStartAllyCount, chosenCompanions);
+      allyCount = Math.min(savedAllies, chosenCompanions);
+      state.levelStartAllyCount = allyCount;
     } else if (!opts.stayPaused) {
-      allyCount = resolveSpCompanionDeployment(state.spCompanionCount, state.score).deployed;
+      allyCount = resolveSpCompanionDeployment(chosenCompanions, state.score).deployed;
       state.levelStartAllyCount = allyCount;
     }
 
@@ -3555,9 +3605,7 @@
 
   function openSettings() {
     if (state.status === 'playing') state.status = 'paused';
-    state.pointer.active = false;
-    activePointerIds.clear();
-    activeTouchIds.clear();
+    clearInputState();
     Sound.syncUI();
     hideAllOverlays();
     if (overlaySettings) overlaySettings.classList.add('visible');
@@ -3793,20 +3841,35 @@
     canvas.addEventListener(evtName, handleUserAudioGesture, { capture: true, passive: true });
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Sound.ctx && Sound.ctx.state === 'suspended') {
+    if (document.visibilityState !== 'visible') {
+      state.keys.clear();
+      clearInputState();
+    } else if (Sound.ctx && Sound.ctx.state === 'suspended') {
       Sound.ctx.resume().catch(() => {});
     }
   });
 
   // Unified responsive Pointer + Touch input handling for touchscreens & Android WebView
-  const activePointerIds = new Set();
-  const activeTouchIds = new Set();
-  let lastCanvasDownAt = 0;
-  let lastCanvasDownClientX = -9999;
-  let lastCanvasDownClientY = -9999;
+  const activeCanvasPointers = new Map();
+  const activeTouchFallbackIds = new Set();
+  let primaryPointerId = null;
+  let lastRealPointerDownAt = 0;
+  let lastRealPointerX = -9999;
+  let lastRealPointerY = -9999;
+  let lastTouchFallbackAt = 0;
+  let lastTouchFallbackX = -9999;
+  let lastTouchFallbackY = -9999;
   let lastCanvasMoveAt = 0;
   let lastDragOrderWorldX = -9999;
   let lastDragOrderWorldY = -9999;
+
+  function clearInputState() {
+    state.pointer.active = false;
+    activeCanvasPointers.clear();
+    activeTouchFallbackIds.clear();
+    primaryPointerId = null;
+    state.laserDraft = null;
+  }
 
   function finishLaserDraftAt(clientX, clientY) {
     if (!state.laserDraft || !state.laserDraft.active) return;
@@ -3833,19 +3896,11 @@
     state.laserDraft = null;
   }
 
-  function handleCanvasDown(clientX, clientY, fromTouchFallback) {
+  function handleCanvasDown(clientX, clientY) {
     Sound.unlock();
     if (state.status !== 'playing' || state.appMode === 'home') return;
 
     const now = performance.now();
-    if (fromTouchFallback) {
-      const sameRecentTap = (now - lastCanvasDownAt < 50) && Math.hypot(clientX - lastCanvasDownClientX, clientY - lastCanvasDownClientY) < 22;
-      if (sameRecentTap) return;
-    }
-    lastCanvasDownAt = now;
-    lastCanvasDownClientX = clientX;
-    lastCanvasDownClientY = clientY;
-
     const pt = screenToWorld(clientX, clientY);
     state.pointer.active = true;
     state.pointer.screenX = pt.sx;
@@ -3907,80 +3962,162 @@
     }
   }
 
+  function releaseCanvasPointer(ev, isCancel) {
+    const pid = ev && typeof ev.pointerId === 'number' ? ev.pointerId : -1;
+    const hadPointer = activeCanvasPointers.has(pid);
+    const wasPrimary = (pid === primaryPointerId || primaryPointerId === null);
+    if (hadPointer) {
+      activeCanvasPointers.delete(pid);
+      if (pid >= 0 && canvas.releasePointerCapture) {
+        try {
+          if (canvas.hasPointerCapture && canvas.hasPointerCapture(pid)) {
+            canvas.releasePointerCapture(pid);
+          }
+        } catch (_) {}
+      }
+      if (primaryPointerId === pid) {
+        let nextPrimary = null;
+        for (const k of activeCanvasPointers.keys()) {
+          nextPrimary = k;
+        }
+        primaryPointerId = nextPrimary;
+      }
+    }
+    if (activeCanvasPointers.size === 0 && activeTouchFallbackIds.size === 0) {
+      state.pointer.active = false;
+    }
+    if (state.laserDraft && state.laserDraft.active && (wasPrimary || activeCanvasPointers.size === 0)) {
+      if (isCancel) {
+        state.laserDraft = null;
+      } else {
+        finishLaserDraftAt(ev && ev.clientX, ev && ev.clientY);
+      }
+    }
+  }
+
   canvas.addEventListener('pointerdown', (ev) => {
     if (ev.cancelable) ev.preventDefault();
-    if (typeof ev.pointerId === 'number') activePointerIds.add(ev.pointerId);
-    handleCanvasDown(ev.clientX, ev.clientY, false);
+    if (ev.pointerType === 'mouse' && typeof ev.button === 'number' && ev.button !== 0) return;
+
+    const now = performance.now();
+    const pid = typeof ev.pointerId === 'number' ? ev.pointerId : -1;
+    const dupFromTouch = (now - lastTouchFallbackAt < 35) &&
+      Math.hypot(ev.clientX - lastTouchFallbackX, ev.clientY - lastTouchFallbackY) < 30;
+
+    activeCanvasPointers.set(pid, { x: ev.clientX, y: ev.clientY });
+    primaryPointerId = pid;
+    lastRealPointerDownAt = now;
+    lastRealPointerX = ev.clientX;
+    lastRealPointerY = ev.clientY;
+    if (pid >= 0 && canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(pid); } catch (_) {}
+    }
+    if (dupFromTouch) {
+      activeTouchFallbackIds.clear();
+      return;
+    }
+    handleCanvasDown(ev.clientX, ev.clientY);
   }, { passive: false });
 
   canvas.addEventListener('pointermove', (ev) => {
-    handleCanvasMove(ev.clientX, ev.clientY);
+    const pid = typeof ev.pointerId === 'number' ? ev.pointerId : -1;
+    if (activeCanvasPointers.has(pid)) {
+      activeCanvasPointers.set(pid, { x: ev.clientX, y: ev.clientY });
+      if (primaryPointerId !== null && pid !== primaryPointerId) return;
+      handleCanvasMove(ev.clientX, ev.clientY);
+      return;
+    }
+    if (activeCanvasPointers.size === 0 && activeTouchFallbackIds.size === 0) {
+      handleCanvasMove(ev.clientX, ev.clientY);
+    }
   }, { passive: true });
+
+  canvas.addEventListener('pointerup', (ev) => {
+    releaseCanvasPointer(ev, false);
+  });
+
+  canvas.addEventListener('pointercancel', (ev) => {
+    releaseCanvasPointer(ev, true);
+  });
+
+  canvas.addEventListener('lostpointercapture', (ev) => {
+    releaseCanvasPointer(ev, false);
+  });
 
   canvas.addEventListener('touchstart', (ev) => {
     if (ev.cancelable) ev.preventDefault();
     const changed = ev.changedTouches;
     if (!changed || changed.length === 0) return;
+    const now = performance.now();
     for (let i = 0; i < changed.length; i++) {
       const t = changed[i];
-      activeTouchIds.add(t.identifier);
-      handleCanvasDown(t.clientX, t.clientY, true);
+      const coveredByPointer = (now - lastRealPointerDownAt < 35) &&
+        Math.hypot(t.clientX - lastRealPointerX, t.clientY - lastRealPointerY) < 30;
+      if (coveredByPointer || activeCanvasPointers.size > 0) continue;
+      activeTouchFallbackIds.add(t.identifier);
+      lastTouchFallbackAt = now;
+      lastTouchFallbackX = t.clientX;
+      lastTouchFallbackY = t.clientY;
+      handleCanvasDown(t.clientX, t.clientY);
     }
   }, { passive: false });
 
   canvas.addEventListener('touchmove', (ev) => {
     if (ev.cancelable) ev.preventDefault();
-    const t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]);
-    if (t) handleCanvasMove(t.clientX, t.clientY);
+    if (activeCanvasPointers.size > 0 || activeTouchFallbackIds.size === 0) return;
+    const list = ev.changedTouches || ev.touches;
+    if (!list) return;
+    for (let i = 0; i < list.length; i++) {
+      if (activeTouchFallbackIds.has(list[i].identifier)) {
+        handleCanvasMove(list[i].clientX, list[i].clientY);
+        break;
+      }
+    }
   }, { passive: false });
 
   window.addEventListener('pointerup', (ev) => {
-    if (typeof ev.pointerId === 'number') activePointerIds.delete(ev.pointerId);
-    if (activePointerIds.size === 0 && activeTouchIds.size === 0) {
-      state.pointer.active = false;
-    }
-    if (state.laserDraft && state.laserDraft.active) {
-      finishLaserDraftAt(ev && ev.clientX, ev && ev.clientY);
-    }
+    releaseCanvasPointer(ev, false);
   });
 
   window.addEventListener('pointercancel', (ev) => {
-    if (ev && typeof ev.pointerId === 'number') activePointerIds.delete(ev.pointerId);
-    if (activePointerIds.size === 0 && activeTouchIds.size === 0) {
-      state.pointer.active = false;
-      state.laserDraft = null;
-    }
+    releaseCanvasPointer(ev, true);
   });
 
   window.addEventListener('touchend', (ev) => {
     const changed = ev.changedTouches;
+    let removedFallback = false;
     if (changed) {
       for (let i = 0; i < changed.length; i++) {
-        activeTouchIds.delete(changed[i].identifier);
+        if (activeTouchFallbackIds.delete(changed[i].identifier)) {
+          removedFallback = true;
+        }
       }
     }
-    if (activePointerIds.size === 0 && activeTouchIds.size === 0) {
+    if (activeCanvasPointers.size === 0 && activeTouchFallbackIds.size === 0) {
       state.pointer.active = false;
     }
-    if (state.laserDraft && state.laserDraft.active && changed && changed[0]) {
+    if (removedFallback && state.laserDraft && state.laserDraft.active && changed && changed[0]) {
       finishLaserDraftAt(changed[0].clientX, changed[0].clientY);
     }
   }, { passive: true });
 
   window.addEventListener('touchcancel', (ev) => {
     const changed = ev.changedTouches;
+    let removedFallback = false;
     if (changed) {
       for (let i = 0; i < changed.length; i++) {
-        activeTouchIds.delete(changed[i].identifier);
+        if (activeTouchFallbackIds.delete(changed[i].identifier)) {
+          removedFallback = true;
+        }
       }
     }
-    if (activePointerIds.size === 0 && activeTouchIds.size === 0) {
+    if (activeCanvasPointers.size === 0 && activeTouchFallbackIds.size === 0) {
       state.pointer.active = false;
-      state.laserDraft = null;
+      if (removedFallback) state.laserDraft = null;
     }
   }, { passive: true });
 
-  // HUD & Overlay Buttons (isolated from canvas pointer/touch events + immediate tap reliability)
+  // HUD & Overlay Buttons (isolated from canvas without blocking window pointer cleanup)
   function isolateUiControl(el) {
     if (!el || !el.addEventListener) return;
     const stop = (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); };
@@ -3993,34 +4130,31 @@
   function bindFastUiTap(el, handler) {
     if (!el || !el.addEventListener) return;
     isolateUiControl(el);
-    let lastHandledAt = 0;
     let downX = 0;
     let downY = 0;
     let downArmed = false;
-
-    const invoke = (ev) => {
-      const now = performance.now();
-      if (now - lastHandledAt < 340) return;
-      if (el.disabled) return;
-      lastHandledAt = now;
-      handler(ev);
-    };
+    let suppressNextClick = false;
+    let lastPointerTapAt = 0;
 
     el.addEventListener('pointerdown', (ev) => {
       if (ev.stopPropagation) ev.stopPropagation();
+      if (el.disabled) return;
       downArmed = true;
+      suppressNextClick = false;
       downX = ev.clientX || 0;
       downY = ev.clientY || 0;
     });
 
     el.addEventListener('pointerup', (ev) => {
-      if (ev.stopPropagation) ev.stopPropagation();
       if (!downArmed) return;
       downArmed = false;
+      if (el.disabled) return;
       if (typeof ev.button === 'number' && ev.button !== 0 && ev.pointerType === 'mouse') return;
       const moved = Math.hypot((ev.clientX || 0) - downX, (ev.clientY || 0) - downY);
-      if (moved > 32) return;
-      invoke(ev);
+      if (moved > 40) return;
+      suppressNextClick = true;
+      lastPointerTapAt = performance.now();
+      handler(ev);
     });
 
     el.addEventListener('pointercancel', () => {
@@ -4030,7 +4164,13 @@
     el.addEventListener('click', (ev) => {
       if (ev.stopPropagation) ev.stopPropagation();
       downArmed = false;
-      invoke(ev);
+      if (suppressNextClick && (performance.now() - lastPointerTapAt < 450)) {
+        suppressNextClick = false;
+        return;
+      }
+      suppressNextClick = false;
+      if (el.disabled) return;
+      handler(ev);
     });
   }
 
@@ -4288,9 +4428,7 @@
 
   window.addEventListener('blur', () => {
     state.keys.clear();
-    state.pointer.active = false;
-    activePointerIds.clear();
-    activeTouchIds.clear();
+    clearInputState();
   });
 
   // =========================================================================
@@ -4358,6 +4496,7 @@
   }
 
   function triggerRevivePrompt() {
+    clearInputState();
     state.status = 'revive';
     state.reviveLeft = REVIVE_DURATION;
     lastReviveDisplaySec = -1;
@@ -4401,6 +4540,11 @@
       return;
     }
     cancelReviveCountdown();
+    clearInputState();
+    if (normalizeCompanionCount(state.spCompanionCount, 5) === 0) {
+      state.allies = [];
+      state.levelStartAllyCount = 0;
+    }
     state.score = Math.max(0, Math.floor(state.score || 0) - REVIVE_COST);
     state.levelStartScore = state.score;
     updateHUD();
@@ -4412,6 +4556,7 @@
     p.invuln = 2.0;
     p.mode = 'idle';
     p.targetEnemy = null;
+    p.path = [];
     state.bullets = [];
     // Reset nearby enemies' fire cooldowns briefly so revive feels awesome
     for (const e of state.enemies) {
@@ -4587,6 +4732,7 @@
   }
 
   function triggerWin() {
+    clearInputState();
     state.status = 'win';
     Sound.playWin();
     const nextNum = state.levelIndex + 2;
@@ -4603,6 +4749,7 @@
   }
 
   function triggerFail() {
+    clearInputState();
     state.status = 'fail';
     overlayRevive.classList.remove('visible');
     failTitle.textContent = 'Eliminated';
@@ -4730,8 +4877,19 @@
         p.targetEnemy = null;
         p.path = [];
       } else {
-        p.targetX = p.targetEnemy.x;
-        p.targetY = p.targetEnemy.y;
+        const dStrike = dist(p.x, p.y, p.targetEnemy.x, p.targetEnemy.y);
+        if (dStrike > STRIKE_RANGE && !hasLineOfSight(p.x, p.y, p.targetEnemy.x, p.targetEnemy.y, state.obstacles)) {
+          const route = computeNavPath(p.x, p.y, p.targetEnemy.x, p.targetEnemy.y);
+          const finalPt = route[route.length - 1];
+          p.mode = 'move';
+          p.path = route;
+          p.targetX = finalPt.x;
+          p.targetY = finalPt.y;
+          p.dashBurst = Math.max(p.dashBurst, 0.18);
+        } else {
+          p.targetX = p.targetEnemy.x;
+          p.targetY = p.targetEnemy.y;
+        }
       }
     }
 
@@ -6934,10 +7092,13 @@
   const phoneFrame = document.getElementById('phoneFrame');
   let lastViewW = 0;
   let lastViewH = 0;
+  let lastCanvasClientW = 0;
+  let lastCanvasClientH = 0;
 
   function resizeCanvas() {
-    const vw = window.innerWidth || document.documentElement.clientWidth || 360;
-    const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+    const vv = window.visualViewport;
+    const vw = (vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 360;
+    const vh = (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 640;
     if (vw <= 0 || vh <= 0) return;
 
     let frameW = vw;
@@ -6965,9 +7126,14 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     lastViewW = vw;
     lastViewH = vh;
+    lastCanvasClientW = canvas.clientWidth || 0;
+    lastCanvasClientH = canvas.clientHeight || 0;
   }
 
   window.addEventListener('resize', resizeCanvas);
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+    window.visualViewport.addEventListener('resize', resizeCanvas);
+  }
   window.addEventListener('load', () => {
     resizeCanvas();
     render();
@@ -6984,9 +7150,7 @@
     state.levelStartLaserKillProgress = state.laserKillProgress;
     state.score = savedProgress.score || 0;
     state.levelStartScore = state.score;
-    if (typeof savedProgress.spCompanionCount === 'number') {
-      state.spCompanionCount = clamp(savedProgress.spCompanionCount, 0, SP_MAX_COMPANIONS);
-    }
+    state.spCompanionCount = normalizeCompanionCount(savedProgress.spCompanionCount, 5);
     Sound.muted = Boolean(savedProgress.muted);
     Sound.volume = typeof savedProgress.volume === 'number' ? savedProgress.volume : 0.85;
     Sound.syncUI();
@@ -7222,10 +7386,14 @@
   let lastTime = performance.now();
   function frame(now) {
     if (!introActive) {
-      const vw = window.innerWidth || 0;
-      const vh = window.innerHeight || 0;
+      const vv = window.visualViewport;
+      const vw = (vv && vv.width) || window.innerWidth || 0;
+      const vh = (vv && vv.height) || window.innerHeight || 0;
+      const cw = canvas.clientWidth || 0;
+      const ch = canvas.clientHeight || 0;
       let resized = false;
-      if (vw > 0 && vh > 0 && (vw !== lastViewW || vh !== lastViewH)) {
+      if ((vw > 0 && vh > 0 && (vw !== lastViewW || vh !== lastViewH)) ||
+          (cw > 0 && ch > 0 && (cw !== lastCanvasClientW || ch !== lastCanvasClientH))) {
         resizeCanvas();
         resized = true;
       }
