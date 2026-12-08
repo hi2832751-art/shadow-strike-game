@@ -67,6 +67,7 @@
     display: block;
     width: 100%;
     height: 100%;
+    background: #06090f;
     touch-action: none;
     cursor: crosshair;
   }
@@ -1750,7 +1751,6 @@
     muted: false,
     volume: 0.85,
     noiseBuffer: null,
-    unlockedOnce: false,
 
     isActive() {
       return !this.muted && this.volume > 0.001 && Boolean(this.ctx) && Boolean(this.masterGain);
@@ -1824,14 +1824,6 @@
               }
             } catch (_) {}
           }).catch(() => {});
-        }
-        if (this.ctx && !this.unlockedOnce && typeof this.ctx.createBuffer === 'function') {
-          this.unlockedOnce = true;
-          const silentBuf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate || 22050);
-          const silentSrc = this.ctx.createBufferSource();
-          silentSrc.buffer = silentBuf;
-          silentSrc.connect(this.ctx.destination);
-          silentSrc.start(0);
         }
       } catch (_) {
         // Ignore Web Audio restrictions in constrained environments
@@ -3352,7 +3344,11 @@
     clearInputState();
     state.laserMode = false;
     state.laserDraft = null;
-    hideAllOverlays();
+    overlayWin.classList.remove('visible');
+    overlayFail.classList.remove('visible');
+    overlayRevive.classList.remove('visible');
+    overlayLevels.classList.remove('visible');
+    if (overlaySettings) overlaySettings.classList.remove('visible');
     const coins = getAvailableCoins();
     if (homeCoinsValue) homeCoinsValue.textContent = String(coins);
     if (homeProgressPill) {
@@ -4164,22 +4160,24 @@
     isolateUiControl(el);
     let downX = 0;
     let downY = 0;
-    let downArmed = false;
+    let activeUiPointerId = null;
     let suppressNextClick = false;
     let lastPointerTapAt = 0;
 
     el.addEventListener('pointerdown', (ev) => {
       if (ev.stopPropagation) ev.stopPropagation();
       if (el.disabled) return;
-      downArmed = true;
+      if (ev.pointerType === 'mouse' && typeof ev.button === 'number' && ev.button !== 0) return;
+      activeUiPointerId = typeof ev.pointerId === 'number' ? ev.pointerId : -1;
       suppressNextClick = false;
       downX = ev.clientX || 0;
       downY = ev.clientY || 0;
     });
 
     el.addEventListener('pointerup', (ev) => {
-      if (!downArmed) return;
-      downArmed = false;
+      const pid = typeof ev.pointerId === 'number' ? ev.pointerId : -1;
+      if (activeUiPointerId === null || (activeUiPointerId !== -1 && pid !== -1 && pid !== activeUiPointerId)) return;
+      activeUiPointerId = null;
       if (el.disabled) return;
       if (typeof ev.button === 'number' && ev.button !== 0 && ev.pointerType === 'mouse') return;
       const moved = Math.hypot((ev.clientX || 0) - downX, (ev.clientY || 0) - downY);
@@ -4189,14 +4187,17 @@
       handler(ev);
     });
 
-    el.addEventListener('pointercancel', () => {
-      downArmed = false;
+    el.addEventListener('pointercancel', (ev) => {
+      const pid = ev && typeof ev.pointerId === 'number' ? ev.pointerId : -1;
+      if (activeUiPointerId === null || pid === activeUiPointerId || pid === -1) {
+        activeUiPointerId = null;
+      }
     });
 
     el.addEventListener('click', (ev) => {
       if (ev.stopPropagation) ev.stopPropagation();
-      downArmed = false;
-      if (suppressNextClick && (performance.now() - lastPointerTapAt < 450)) {
+      activeUiPointerId = null;
+      if (suppressNextClick && ev.detail !== 0 && (performance.now() - lastPointerTapAt < 750)) {
         suppressNextClick = false;
         return;
       }
@@ -4410,6 +4411,7 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    if (typeof introActive !== 'undefined' && introActive) return;
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
     if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') {
       return;
@@ -4424,6 +4426,10 @@
       }
       return;
     }
+    if (e.repeat) return;
+    if (activeTag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) {
+      return;
+    }
     if (e.key === 'r' || e.key === 'R') {
       if (state.appMode === 'single' && state.status === 'playing') {
         loadLevel(state.levelIndex, { restartLevel: true });
@@ -4434,6 +4440,12 @@
     } else if (e.key === 'Escape') {
       if (overlaySettings && overlaySettings.classList.contains('visible')) {
         closeSettings();
+      } else if (overlayLevels && overlayLevels.classList.contains('visible')) {
+        overlayLevels.classList.remove('visible');
+        if (state.status === 'paused') state.status = 'playing';
+        else if (state.status === 'fail') overlayFail.classList.add('visible');
+        else if (state.status === 'win') overlayWin.classList.add('visible');
+        else if (state.status === 'revive') overlayRevive.classList.add('visible');
       } else if (state.laserMode) {
         toggleLaserMode(false);
       }
@@ -4445,8 +4457,11 @@
       } else if (state.appMode === 'single') {
         if (state.status === 'revive') {
           if ((state.score || 0) >= REVIVE_COST) revivePlayer();
-        } else if (state.status === 'fail') loadLevel(state.levelIndex, { restartLevel: true });
-        else if (state.status === 'win') btnNextLevel.click();
+        } else if (state.status === 'fail') {
+          loadLevel(state.levelIndex, { restartLevel: true });
+        } else if (state.status === 'win') {
+          loadLevel(state.levelIndex + 1, { carryLasers: true, deployCompanions: true });
+        }
       }
     } else if (e.key === 'm' || e.key === 'M') {
       Sound.toggleMute();
@@ -7218,6 +7233,9 @@
     }
   }
   function openHomeAfterIntro() {
+    introActive = false;
+    state.appMode = 'home';
+    state.status = 'paused';
     showHomeScreen();
     render();
   }
@@ -7234,7 +7252,10 @@
     let maxDurationTimerId = null;
     let hasPlayedAnyFrame = false;
     let awaitingTapToPlay = false;
+    let playInFlight = false;
+    let startedByTapAt = 0;
     let sourceErrorCount = 0;
+    let lastIntroTapAt = 0;
 
     const clearTimers = () => {
       if (stallTimerId) {
@@ -7279,10 +7300,14 @@
       introVideo.removeEventListener('loadedmetadata', onLoadedMetadata);
       introVideo.removeEventListener('error', onVideoError);
       sourceEls.forEach((srcEl) => srcEl.removeEventListener('error', onSourceError));
-      overlayIntro.removeEventListener('pointerdown', onIntroTap);
+      overlayIntro.removeEventListener('pointerup', onIntroTap);
       overlayIntro.removeEventListener('click', onIntroTap);
 
+      // Ensure Home screen is visible underneath BEFORE removing intro overlay
+      onComplete();
+
       try {
+        overlayIntro.style.display = 'none';
         introVideo.pause();
         introVideo.removeAttribute('src');
         introVideo.querySelectorAll('source').forEach((srcEl) => srcEl.remove());
@@ -7292,7 +7317,6 @@
       if (overlayIntro.parentNode) {
         overlayIntro.parentNode.removeChild(overlayIntro);
       }
-      onComplete();
     };
 
     const armDurationWatchdog = () => {
@@ -7314,7 +7338,7 @@
       if (stallTimerId && introVideo.readyState >= 1) {
         clearTimeout(stallTimerId);
         stallTimerId = setTimeout(() => {
-          if (!settled && !hasPlayedAnyFrame && !awaitingTapToPlay && introVideo.paused) {
+          if (!settled && !hasPlayedAnyFrame && !awaitingTapToPlay && !playInFlight && introVideo.paused) {
             finishIntro();
           }
         }, 5500);
@@ -7327,7 +7351,7 @@
 
     const onCanPlay = () => {
       revealVideoFrame();
-      if (!settled && introVideo.paused && !awaitingTapToPlay) {
+      if (!settled && introVideo.paused && !awaitingTapToPlay && !playInFlight && !hasPlayedAnyFrame) {
         tryPlayWithAudioFallback();
       }
     };
@@ -7335,6 +7359,7 @@
     const onPlaying = () => {
       hasPlayedAnyFrame = true;
       awaitingTapToPlay = false;
+      playInFlight = false;
       revealVideoFrame();
       if (introTapPrompt) introTapPrompt.classList.add('hidden-ui');
       if (stallTimerId) {
@@ -7348,6 +7373,7 @@
       if (introVideo.currentTime > 0.01) {
         hasPlayedAnyFrame = true;
         awaitingTapToPlay = false;
+        playInFlight = false;
         revealVideoFrame();
         if (introTapPrompt) introTapPrompt.classList.add('hidden-ui');
         if (stallTimerId) {
@@ -7364,7 +7390,20 @@
     const onIntroTap = (ev) => {
       if (settled) return;
       if (ev && ev.cancelable) ev.preventDefault();
+      const now = performance.now();
+      if (now - lastIntroTapAt < 250) return;
+      lastIntroTapAt = now;
+
+      // If video is already playing cleanly, allow tap to skip/finish cleanly (avoiding accidental skip right after tap-to-start)
+      if (hasPlayedAnyFrame && !awaitingTapToPlay) {
+        if (now - startedByTapAt > 350) {
+          finishIntro();
+        }
+        return;
+      }
+
       awaitingTapToPlay = false;
+      startedByTapAt = now;
       if (introTapPrompt) introTapPrompt.classList.add('hidden-ui');
       try {
         introVideo.muted = false;
@@ -7372,46 +7411,69 @@
         introVideo.volume = 1.0;
         introVideo.removeAttribute('muted');
         if (introVideo.paused) {
+          playInFlight = true;
           const pr = introVideo.play();
-          if (pr && typeof pr.catch === 'function') {
-            pr.catch(() => {
+          if (pr && typeof pr.then === 'function') {
+            pr.then(() => {
+              playInFlight = false;
+            }).catch(() => {
               introVideo.muted = true;
               introVideo.setAttribute('muted', '');
               const mutedPr = introVideo.play();
-              if (mutedPr && typeof mutedPr.catch === 'function') {
-                mutedPr.catch(() => finishIntro());
+              if (mutedPr && typeof mutedPr.then === 'function') {
+                mutedPr.then(() => {
+                  playInFlight = false;
+                }).catch(() => {
+                  playInFlight = false;
+                  finishIntro();
+                });
+              } else {
+                playInFlight = false;
               }
             });
+          } else {
+            playInFlight = false;
           }
         }
       } catch (_) {
+        playInFlight = false;
         finishIntro();
       }
     };
 
     function tryPlayWithAudioFallback() {
-      if (settled) return;
+      if (settled || playInFlight) return;
+      playInFlight = true;
       try {
         introVideo.muted = false;
         introVideo.defaultMuted = false;
         introVideo.volume = 1.0;
         introVideo.removeAttribute('muted');
         const playPromise = introVideo.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {
-            if (settled) return;
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(() => {
+            playInFlight = false;
+          }).catch(() => {
+            if (settled) {
+              playInFlight = false;
+              return;
+            }
             if (introVideo.networkState === 3 || introVideo.error) {
+              playInFlight = false;
               finishIntro();
               return;
             }
-            // Browser blocked unmuted autoplay: immediately fall back to muted autoplay cleanly
+            // Browser blocked unmuted autoplay: immediately fall back to muted playback cleanly
             try {
               introVideo.muted = true;
               introVideo.defaultMuted = true;
               introVideo.setAttribute('muted', '');
               const mutedPromise = introVideo.play();
-              if (mutedPromise && typeof mutedPromise.catch === 'function') {
-                mutedPromise.catch(() => {
+              if (mutedPromise && typeof mutedPromise.then === 'function') {
+                mutedPromise.then(() => {
+                  playInFlight = false;
+                }).catch(() => {
+                  playInFlight = false;
                   if (!settled && !hasPlayedAnyFrame) {
                     if (introVideo.networkState === 3 || introVideo.error) {
                       finishIntro();
@@ -7421,13 +7483,19 @@
                     }
                   }
                 });
+              } else {
+                playInFlight = false;
               }
             } catch (_) {
+              playInFlight = false;
               finishIntro();
             }
           });
+        } else {
+          playInFlight = false;
         }
       } catch (_) {
+        playInFlight = false;
         finishIntro();
       }
     }
@@ -7448,12 +7516,12 @@
     introVideo.addEventListener('timeupdate', onTimeUpdate);
     introVideo.addEventListener('loadedmetadata', onLoadedMetadata);
     introVideo.addEventListener('error', onVideoError, { once: true });
-    overlayIntro.addEventListener('pointerdown', onIntroTap);
+    overlayIntro.addEventListener('pointerup', onIntroTap);
     overlayIntro.addEventListener('click', onIntroTap);
 
     // Watchdog in case browser/webview stalls or video asset is missing
     stallTimerId = setTimeout(() => {
-      if (!settled && !hasPlayedAnyFrame && !awaitingTapToPlay && (introVideo.currentTime <= 0.05 || introVideo.networkState === 3) && introVideo.paused) {
+      if (!settled && !hasPlayedAnyFrame && !awaitingTapToPlay && !playInFlight && (introVideo.currentTime <= 0.05 || introVideo.networkState === 3) && introVideo.paused) {
         finishIntro();
       }
     }, 7500);
