@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Jit X — Stealth Assassin</title>
+<link rel="icon" type="image/jpeg" href="Logo.jpg" />
+<link rel="apple-touch-icon" href="Logo.jpg" />
 <style>
   :root {
     --safe-top: env(safe-area-inset-top, 0px);
@@ -153,10 +155,11 @@
     background: rgba(34, 46, 66, 0.94);
   }
 
-  .hud-btn svg, .hud-pill svg {
+  .hud-btn svg, .hud-pill svg, .laser-fab svg {
     width: 18px;
     height: 18px;
     flex-shrink: 0;
+    pointer-events: none;
   }
 
   .badge-dot {
@@ -956,11 +959,13 @@
 
   /* Single-Layer Full-Screen Home Page */
   .home-overlay {
-    background:
+    background: #06090f;
+    background-image:
       radial-gradient(circle at 50% 14%, rgba(22, 42, 68, 0.96) 0%, rgba(10, 15, 24, 0.99) 56%, #06090f 100%);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     z-index: 25;
+    transition: none;
     padding: calc(14px + var(--safe-top)) 18px calc(20px + var(--safe-bottom));
     flex-direction: column;
     align-items: center;
@@ -1164,6 +1169,36 @@
     }
   }
 
+  @media (max-width: 345px) {
+    .hud {
+      left: 6px;
+      right: 6px;
+      gap: 3px;
+    }
+    .hud-group {
+      gap: 3px;
+    }
+    .hud-pill {
+      height: 34px;
+      padding: 0 5px;
+      font-size: 10px;
+    }
+    .hud-btn {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 6px;
+      font-size: 10px;
+    }
+    .hud-score-val,
+    .target-progress {
+      font-size: 10px;
+    }
+    .sp-comp-pill {
+      height: 36px;
+      font-size: 11px;
+    }
+  }
+
   /* Pre-Game Companion Selector on Home Screen */
   .sp-companion-box {
     width: 100%;
@@ -1268,16 +1303,13 @@
         id="introVideo"
         class="intro-video"
         autoplay
-        muted
         playsinline
         webkit-playsinline
         preload="auto"
         poster="data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="
         disablepictureinpicture
         controlslist="nodownload noplaybackrate noremoteplayback">
-        <source src="./lv_0_20261123181148_a6bce24c.mp4" type="video/mp4" />
-        <source src="public/assets/aistudio/lv_0_20261123181148_a6bce24c.mp4" type="video/mp4" />
-        <source src="./18517.mp4" type="video/mp4" />
+        <source src="intro-video.mp4" type="video/mp4" />
       </video>
       <div class="intro-tap-prompt hidden-ui" id="introTapPrompt">Tap to Start</div>
     </div>
@@ -1285,7 +1317,7 @@
     <canvas id="gameCanvas"></canvas>
 
     <!-- Minimal Top HUD -->
-    <div class="hud" id="gameHud">
+    <div class="hud hidden-ui" id="gameHud">
       <div class="hud-group">
         <button class="hud-btn" id="btnLevelSelect" aria-label="Select Level">
           <span class="badge-dot"></span>
@@ -1327,7 +1359,7 @@
       </div>
     </div>
 
-    <div class="laser-dock" id="laserDock">
+    <div class="laser-dock hidden-ui" id="laserDock">
       <div class="laser-bonus-pill" id="laserBonusPill" aria-label="Laser kill bonus progress">
         <span class="laser-bonus-dots">
           <span class="bonus-dot" id="laserDot1"></span>
@@ -1346,10 +1378,10 @@
       </button>
     </div>
 
-    <div class="hint-bar" id="hintBar">Tap destination or WASD to move &bull; Strike: +1 Laser &bull; +250 Coins</div>
+    <div class="hint-bar hidden-ui" id="hintBar">Tap destination or WASD to move &bull; Strike: +1 Laser &bull; +250 Coins</div>
 
     <!-- Single-Layer Full-Screen Home Page -->
-    <div class="overlay home-overlay" id="overlayHome">
+    <div class="overlay home-overlay visible" id="overlayHome">
       <div class="home-shell">
         <div class="home-topbar">
           <div class="home-coins-pill" id="homeCoinsPill" aria-label="Earned Coins Balance">
@@ -5810,6 +5842,11 @@
   // RENDERING (CAMERA-SCROLLED 2.5D WAREHOUSE)
   // =========================================================================
   function render() {
+    if (state.appMode === 'home' || (typeof introActive !== 'undefined' && introActive)) {
+      ctx.fillStyle = '#06090f';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      return;
+    }
     ctx.fillStyle = '#0d1118';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
@@ -7196,6 +7233,8 @@
     let stallTimerId = null;
     let maxDurationTimerId = null;
     let hasPlayedAnyFrame = false;
+    let awaitingTapToPlay = false;
+    let sourceErrorCount = 0;
 
     const clearTimers = () => {
       if (stallTimerId) {
@@ -7208,8 +7247,23 @@
       }
     };
 
-    const existingSources = introVideo.querySelectorAll('source');
-    const lastSource = existingSources.length > 0 ? existingSources[existingSources.length - 1] : null;
+    if (introVideo.querySelectorAll('source').length === 0) {
+      ['intro-video.mp4'].forEach((srcPath) => {
+        const srcEl = document.createElement('source');
+        srcEl.src = srcPath;
+        srcEl.type = 'video/mp4';
+        introVideo.appendChild(srcEl);
+      });
+    }
+
+    const sourceEls = Array.from(introVideo.querySelectorAll('source'));
+    const onSourceError = () => {
+      sourceErrorCount += 1;
+      if (sourceErrorCount >= Math.max(1, sourceEls.length)) {
+        finishIntro();
+      }
+    };
+    sourceEls.forEach((srcEl) => srcEl.addEventListener('error', onSourceError, { once: true }));
 
     const finishIntro = () => {
       if (settled) return;
@@ -7219,11 +7273,13 @@
 
       introVideo.removeEventListener('ended', finishIntro);
       introVideo.removeEventListener('loadeddata', onLoadedData);
+      introVideo.removeEventListener('canplay', onCanPlay);
       introVideo.removeEventListener('playing', onPlaying);
       introVideo.removeEventListener('timeupdate', onTimeUpdate);
       introVideo.removeEventListener('loadedmetadata', onLoadedMetadata);
       introVideo.removeEventListener('error', onVideoError);
-      if (lastSource) lastSource.removeEventListener('error', onVideoError);
+      sourceEls.forEach((srcEl) => srcEl.removeEventListener('error', onSourceError));
+      overlayIntro.removeEventListener('pointerdown', onIntroTap);
       overlayIntro.removeEventListener('click', onIntroTap);
 
       try {
@@ -7243,7 +7299,7 @@
       if (settled || maxDurationTimerId) return;
       const dur = introVideo.duration;
       if (Number.isFinite(dur) && dur > 0.2 && dur < 60) {
-        maxDurationTimerId = setTimeout(finishIntro, Math.ceil(dur * 1000) + 1200);
+        maxDurationTimerId = setTimeout(finishIntro, Math.ceil(dur * 1000) + 1500);
       }
     };
 
@@ -7255,14 +7311,30 @@
 
     const onLoadedMetadata = () => {
       armDurationWatchdog();
+      if (stallTimerId && introVideo.readyState >= 1) {
+        clearTimeout(stallTimerId);
+        stallTimerId = setTimeout(() => {
+          if (!settled && !hasPlayedAnyFrame && !awaitingTapToPlay && introVideo.paused) {
+            finishIntro();
+          }
+        }, 5500);
+      }
     };
 
     const onLoadedData = () => {
       revealVideoFrame();
     };
 
+    const onCanPlay = () => {
+      revealVideoFrame();
+      if (!settled && introVideo.paused && !awaitingTapToPlay) {
+        tryPlayWithAudioFallback();
+      }
+    };
+
     const onPlaying = () => {
       hasPlayedAnyFrame = true;
+      awaitingTapToPlay = false;
       revealVideoFrame();
       if (introTapPrompt) introTapPrompt.classList.add('hidden-ui');
       if (stallTimerId) {
@@ -7273,8 +7345,9 @@
     };
 
     const onTimeUpdate = () => {
-      if (introVideo.currentTime > 0.02) {
+      if (introVideo.currentTime > 0.01) {
         hasPlayedAnyFrame = true;
+        awaitingTapToPlay = false;
         revealVideoFrame();
         if (introTapPrompt) introTapPrompt.classList.add('hidden-ui');
         if (stallTimerId) {
@@ -7288,60 +7361,102 @@
       finishIntro();
     };
 
-    const onIntroTap = () => {
+    const onIntroTap = (ev) => {
       if (settled) return;
+      if (ev && ev.cancelable) ev.preventDefault();
+      awaitingTapToPlay = false;
       if (introTapPrompt) introTapPrompt.classList.add('hidden-ui');
       try {
-        const pr = introVideo.play();
-        if (pr && typeof pr.catch === 'function') {
-          pr.catch(() => finishIntro());
+        introVideo.muted = false;
+        introVideo.defaultMuted = false;
+        introVideo.volume = 1.0;
+        introVideo.removeAttribute('muted');
+        if (introVideo.paused) {
+          const pr = introVideo.play();
+          if (pr && typeof pr.catch === 'function') {
+            pr.catch(() => {
+              introVideo.muted = true;
+              introVideo.setAttribute('muted', '');
+              const mutedPr = introVideo.play();
+              if (mutedPr && typeof mutedPr.catch === 'function') {
+                mutedPr.catch(() => finishIntro());
+              }
+            });
+          }
         }
       } catch (_) {
         finishIntro();
       }
     };
 
+    function tryPlayWithAudioFallback() {
+      if (settled) return;
+      try {
+        introVideo.muted = false;
+        introVideo.defaultMuted = false;
+        introVideo.volume = 1.0;
+        introVideo.removeAttribute('muted');
+        const playPromise = introVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            if (settled) return;
+            if (introVideo.networkState === 3 || introVideo.error) {
+              finishIntro();
+              return;
+            }
+            // Browser blocked unmuted autoplay: immediately fall back to muted autoplay cleanly
+            try {
+              introVideo.muted = true;
+              introVideo.defaultMuted = true;
+              introVideo.setAttribute('muted', '');
+              const mutedPromise = introVideo.play();
+              if (mutedPromise && typeof mutedPromise.catch === 'function') {
+                mutedPromise.catch(() => {
+                  if (!settled && !hasPlayedAnyFrame) {
+                    if (introVideo.networkState === 3 || introVideo.error) {
+                      finishIntro();
+                    } else {
+                      awaitingTapToPlay = true;
+                      if (introTapPrompt) introTapPrompt.classList.remove('hidden-ui');
+                    }
+                  }
+                });
+              }
+            } catch (_) {
+              finishIntro();
+            }
+          });
+        }
+      } catch (_) {
+        finishIntro();
+      }
+    }
+
     introVideo.loop = false;
     introVideo.autoplay = true;
-    introVideo.muted = true;
-    introVideo.defaultMuted = true;
     introVideo.playsInline = true;
     introVideo.controls = false;
     introVideo.preload = 'auto';
     introVideo.setAttribute('autoplay', '');
-    introVideo.setAttribute('muted', '');
     introVideo.setAttribute('playsinline', '');
     introVideo.setAttribute('webkit-playsinline', '');
 
-    if (introVideo.querySelectorAll('source').length === 0) {
-      ['./lv_0_20261123181148_a6bce24c.mp4', 'public/assets/aistudio/lv_0_20261123181148_a6bce24c.mp4', './18517.mp4'].forEach((srcPath) => {
-        const srcEl = document.createElement('source');
-        srcEl.src = srcPath;
-        srcEl.type = 'video/mp4';
-        introVideo.appendChild(srcEl);
-      });
-    }
-
-    const updatedSources = introVideo.querySelectorAll('source');
-    const tailSource = updatedSources.length > 0 ? updatedSources[updatedSources.length - 1] : null;
-    if (tailSource) {
-      tailSource.addEventListener('error', onVideoError, { once: true });
-    }
-
     introVideo.addEventListener('ended', finishIntro, { once: true });
     introVideo.addEventListener('loadeddata', onLoadedData);
+    introVideo.addEventListener('canplay', onCanPlay);
     introVideo.addEventListener('playing', onPlaying);
     introVideo.addEventListener('timeupdate', onTimeUpdate);
     introVideo.addEventListener('loadedmetadata', onLoadedMetadata);
     introVideo.addEventListener('error', onVideoError, { once: true });
+    overlayIntro.addEventListener('pointerdown', onIntroTap);
     overlayIntro.addEventListener('click', onIntroTap);
 
     // Watchdog in case browser/webview stalls or video asset is missing
     stallTimerId = setTimeout(() => {
-      if (!settled && !hasPlayedAnyFrame && (introVideo.currentTime <= 0.05 || introVideo.networkState === 3) && introVideo.paused) {
+      if (!settled && !hasPlayedAnyFrame && !awaitingTapToPlay && (introVideo.currentTime <= 0.05 || introVideo.networkState === 3) && introVideo.paused) {
         finishIntro();
       }
-    }, 4500);
+    }, 7500);
 
     try {
       if (introVideo.ended || introVideo.error || (introVideo.networkState === 3 && introVideo.readyState === 0)) {
@@ -7355,29 +7470,20 @@
         hasPlayedAnyFrame = true;
         revealVideoFrame();
         armDurationWatchdog();
-      }
-      const playPromise = introVideo.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          if (!settled && !hasPlayedAnyFrame) {
-            if (introVideo.networkState === 3 || introVideo.error) {
-              finishIntro();
-            } else if (introTapPrompt) {
-              introTapPrompt.classList.remove('hidden-ui');
-            }
-          }
-        });
+      } else {
+        tryPlayWithAudioFallback();
       }
     } catch (_) {
       finishIntro();
     }
   }
 
-  // Keep HUD hidden while intro video plays, then reveal Home Page immediately on completion
+  // Keep HUD hidden and Home screen ready while intro video plays
   if (introActive) {
     state.appMode = 'home';
     state.status = 'paused';
-    syncHudForMode();
+    showHomeScreen();
+    render();
     runIntroSequence(openHomeAfterIntro);
   } else {
     openHomeAfterIntro();
