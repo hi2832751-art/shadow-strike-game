@@ -61,20 +61,6 @@ jobs:
               convert Logo.jpg -resize 96x96! android-app/app/src/main/res/mipmap-xhdpi/ic_launcher.png
               convert Logo.jpg -resize 144x144! android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
               convert Logo.jpg -resize 192x192! android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-            elif command -v python3 >/dev/null 2>&1 && python3 -c "import PIL" >/dev/null 2>&1; then
-              python3 - << 'PYEOF'
-from PIL import Image
-im = Image.open("Logo.jpg").convert("RGBA")
-sizes = {
-    "mipmap-mdpi": 48,
-    "mipmap-hdpi": 72,
-    "mipmap-xhdpi": 96,
-    "mipmap-xxhdpi": 144,
-    "mipmap-xxxhdpi": 192,
-}
-for folder, sz in sizes.items():
-    im.resize((sz, sz), Image.Resampling.LANCZOS).save(f"android-app/app/src/main/res/{folder}/ic_launcher.png", "PNG")
-PYEOF
             else
               cp Logo.jpg android-app/app/src/main/res/mipmap-mdpi/ic_launcher.jpg
               cp Logo.jpg android-app/app/src/main/res/mipmap-hdpi/ic_launcher.jpg
