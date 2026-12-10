@@ -198,11 +198,12 @@
     color: var(--accent-emerald);
   }
 
-  /* Bottom-right Fit Laser Action Dock */
+  /* Compact Right Side-Edge Action Rail (spaced away from bottom movement/combat zone) */
   .laser-dock {
     position: absolute;
-    right: 14px;
-    bottom: calc(16px + var(--safe-bottom));
+    right: calc(8px + var(--safe-right));
+    top: 50%;
+    transform: translateY(-50%);
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -211,19 +212,225 @@
     pointer-events: none;
   }
 
-  .laser-bonus-pill {
+  .side-fab {
+    appearance: none;
+    pointer-events: auto;
+    position: relative;
+    width: 54px;
+    min-height: 48px;
+    padding: 6px 4px 5px;
+    border-radius: 13px;
+    border: 1px solid rgba(56, 242, 255, 0.42);
+    background: linear-gradient(155deg, rgba(14, 24, 36, 0.95) 0%, rgba(9, 15, 25, 0.98) 100%);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 10px rgba(56, 242, 255, 0.14);
+    transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  }
+
+  .side-fab:active {
+    transform: scale(0.92);
+  }
+
+  .side-fab svg {
+    width: 17px;
+    height: 17px;
+    color: var(--accent-cyan);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .side-fab-label {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: #e2e8f0;
+    pointer-events: none;
+  }
+
+  .side-fab-count {
+    position: absolute;
+    top: -5px;
+    left: -6px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #0c1926;
+    border: 1.5px solid rgba(56, 242, 255, 0.72);
+    color: #7ef9ff;
+    font-size: 10px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    height: 26px;
-    padding: 0 10px;
-    border-radius: 999px;
-    background: rgba(11, 17, 26, 0.94);
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+  }
+
+  .side-fab.active {
+    border-color: #34d399;
+    background: linear-gradient(155deg, rgba(12, 46, 40, 0.97) 0%, rgba(10, 26, 32, 0.98) 100%);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 18px rgba(52, 211, 153, 0.52);
+  }
+
+  .side-fab.active svg,
+  .side-fab.active .side-fab-label {
+    color: #6ee7b7;
+  }
+
+  .side-fab.active .side-fab-count {
+    border-color: #34d399;
+    background: #082f26;
+    color: #6ee7b7;
+  }
+
+  .side-fab.empty {
+    opacity: 0.42;
+    border-color: rgba(147, 163, 189, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    cursor: default;
+  }
+
+  .side-fab.empty svg,
+  .side-fab.empty .side-fab-label {
+    color: var(--text-muted);
+  }
+
+  .side-fab.empty .side-fab-count {
+    background: #141c28;
+    border-color: rgba(147, 163, 189, 0.32);
+    color: var(--text-muted);
+  }
+
+  /* Laser Tier 2 (2x) & Tier 3 (3x Instant Kill) Side Buttons */
+  .side-fab.laser-t2-fab {
+    border-color: rgba(192, 132, 252, 0.52);
+    background: linear-gradient(155deg, rgba(32, 18, 48, 0.95) 0%, rgba(16, 12, 28, 0.98) 100%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 12px rgba(192, 132, 252, 0.2);
+  }
+
+  .side-fab.laser-t2-fab svg {
+    color: #d8b4fe;
+  }
+
+  .side-fab.laser-t2-fab .side-fab-count {
+    background: #221236;
+    border-color: rgba(216, 180, 254, 0.78);
+    color: #f3e8ff;
+  }
+
+  .side-fab.laser-t3-fab {
+    border-color: rgba(251, 113, 133, 0.65);
+    background: linear-gradient(155deg, rgba(52, 14, 24, 0.96) 0%, rgba(24, 9, 16, 0.98) 100%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 59, 92, 0.28);
+  }
+
+  .side-fab.laser-t3-fab svg {
+    color: #ff5c7a;
+  }
+
+  .side-fab.laser-t3-fab .side-fab-count {
+    background: #3b0d19;
+    border-color: rgba(255, 92, 122, 0.85);
+    color: #ffe4e6;
+  }
+
+  /* Normal Bomb, Remote Bomb & Detonate Side Buttons */
+  .side-fab.bomb-fab {
+    border-color: rgba(251, 146, 60, 0.48);
+    background: linear-gradient(155deg, rgba(36, 20, 14, 0.95) 0%, rgba(22, 13, 12, 0.98) 100%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 10px rgba(251, 146, 60, 0.16);
+  }
+
+  .side-fab.bomb-fab svg {
+    color: #fb923c;
+  }
+
+  .side-fab.bomb-fab .side-fab-count {
+    background: #2b150c;
+    border-color: rgba(251, 146, 60, 0.72);
+    color: #fed7aa;
+  }
+
+  .side-fab.bomb-fab.active {
+    border-color: #fbbf24;
+    background: linear-gradient(155deg, rgba(64, 26, 12, 0.97) 0%, rgba(36, 14, 10, 0.98) 100%);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62), 0 0 18px rgba(251, 146, 60, 0.52);
+  }
+
+  .side-fab.bomb-fab.active svg,
+  .side-fab.bomb-fab.active .side-fab-label {
+    color: #fde047;
+  }
+
+  .side-fab.remote-fab {
+    border-color: rgba(244, 63, 94, 0.48);
+    background: linear-gradient(155deg, rgba(38, 16, 26, 0.95) 0%, rgba(20, 11, 18, 0.98) 100%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 10px rgba(244, 63, 94, 0.16);
+  }
+
+  .side-fab.remote-fab svg {
+    color: #fb7185;
+  }
+
+  .side-fab.remote-fab .side-fab-count {
+    background: #2d111b;
+    border-color: rgba(251, 113, 133, 0.72);
+    color: #fecdd3;
+  }
+
+  .side-fab.remote-fab.active {
+    border-color: #fda4af;
+    background: linear-gradient(155deg, rgba(72, 20, 34, 0.97) 0%, rgba(38, 12, 22, 0.98) 100%);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62), 0 0 18px rgba(244, 63, 94, 0.55);
+  }
+
+  .side-fab.detonate-fab {
+    border-color: #ff3b5c;
+    background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(225, 29, 72, 0.55), 0 0 16px rgba(255, 59, 92, 0.52);
+  }
+
+  .side-fab.detonate-fab svg {
+    color: #fde047;
+  }
+
+  .side-fab.detonate-fab .side-fab-label {
+    color: #ffffff;
+  }
+
+  .side-fab.detonate-fab .side-fab-count {
+    background: #ffffff;
+    border-color: #ffe4e6;
+    color: #be123c;
+  }
+
+  .laser-bonus-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 54px;
+    padding: 4px 4px;
+    border-radius: 10px;
+    background: rgba(11, 17, 26, 0.92);
     border: 1px solid rgba(130, 170, 220, 0.24);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--text-muted);
     pointer-events: none;
@@ -233,14 +440,14 @@
   .laser-bonus-pill.has-progress {
     border-color: rgba(56, 242, 255, 0.48);
     color: #d6f8ff;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 12px rgba(56, 242, 255, 0.2);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 10px rgba(56, 242, 255, 0.2);
   }
 
   .laser-bonus-pill.bonus-flash {
     transform: scale(1.07);
     border-color: var(--accent-emerald);
     color: var(--accent-emerald);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 16px rgba(52, 211, 153, 0.48);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 14px rgba(52, 211, 153, 0.48);
   }
 
   .laser-bonus-dots {
@@ -250,8 +457,8 @@
   }
 
   .bonus-dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: rgba(147, 163, 189, 0.26);
     border: 1px solid rgba(147, 163, 189, 0.42);
@@ -269,146 +476,14 @@
     box-shadow: 0 0 8px var(--accent-emerald);
   }
 
-  .laser-fab {
-    pointer-events: auto;
-    height: 48px;
-    padding: 0 14px;
-    border-radius: 16px;
-    border: 1px solid rgba(56, 242, 255, 0.38);
-    background: linear-gradient(155deg, rgba(14, 24, 36, 0.96) 0%, rgba(10, 16, 26, 0.98) 100%);
-    color: var(--text-main);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 14px rgba(56, 242, 255, 0.16);
-    transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-  }
-
-  .laser-fab:active {
-    transform: scale(0.94);
-  }
-
-  .laser-fab svg {
-    width: 19px;
-    height: 19px;
-    color: var(--accent-cyan);
-    flex-shrink: 0;
-  }
-
-  .laser-fab.active {
-    border-color: #34d399;
-    background: linear-gradient(155deg, rgba(12, 46, 40, 0.96) 0%, rgba(10, 26, 32, 0.98) 100%);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 20px rgba(52, 211, 153, 0.48);
-  }
-
-  .laser-fab.active svg {
-    color: var(--accent-emerald);
-  }
-
-  .laser-fab.empty {
-    opacity: 0.45;
-    border-color: rgba(147, 163, 189, 0.2);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-    cursor: default;
-  }
-
-  .laser-fab.earned {
-    transform: scale(1.07);
-    border-color: var(--accent-emerald);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 22px rgba(52, 211, 153, 0.55);
-  }
-
-  .laser-count {
-    min-width: 22px;
-    height: 22px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: rgba(56, 242, 255, 0.18);
-    border: 1px solid rgba(56, 242, 255, 0.42);
-    color: var(--accent-cyan);
-    font-size: 12px;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .laser-fab.active .laser-count {
-    background: rgba(52, 211, 153, 0.22);
-    border-color: rgba(52, 211, 153, 0.55);
-    color: var(--accent-emerald);
-  }
-
-  .laser-fab.empty .laser-count {
-    background: rgba(147, 163, 189, 0.12);
-    border-color: rgba(147, 163, 189, 0.25);
-    color: var(--text-muted);
-  }
-
-  /* Throw Bomb Action FAB inside bottom-right dock */
-  .bomb-fab {
-    border-color: rgba(251, 146, 60, 0.45);
-    background: linear-gradient(155deg, rgba(36, 20, 14, 0.96) 0%, rgba(22, 13, 12, 0.98) 100%);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 14px rgba(251, 146, 60, 0.18);
-  }
-
-  .bomb-fab svg {
-    color: #fb923c;
-  }
-
-  .bomb-fab.active {
-    border-color: #fbbf24;
-    background: linear-gradient(155deg, rgba(64, 26, 12, 0.97) 0%, rgba(36, 14, 10, 0.98) 100%);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62), 0 0 22px rgba(251, 146, 60, 0.55);
-  }
-
-  .bomb-fab.active svg {
-    color: #fde047;
-  }
-
-  .bomb-fab .bomb-count {
-    background: rgba(251, 146, 60, 0.2);
-    border-color: rgba(251, 146, 60, 0.5);
-    color: #fdba74;
-  }
-
-  .bomb-fab.active .bomb-count {
-    background: rgba(251, 191, 36, 0.26);
-    border-color: rgba(253, 224, 71, 0.65);
-    color: #fef08a;
-  }
-
-  .bomb-fab.empty {
-    opacity: 0.48;
-    border-color: rgba(147, 163, 189, 0.2);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-    cursor: default;
-  }
-
-  .bomb-fab.empty svg {
-    color: var(--text-muted);
-  }
-
-  .bomb-fab.empty .bomb-count {
-    background: rgba(147, 163, 189, 0.12);
-    border-color: rgba(147, 163, 189, 0.25);
-    color: var(--text-muted);
-  }
-
   /* Hint banner at bottom */
   .hint-bar {
     position: absolute;
-    bottom: calc(158px + var(--safe-bottom));
+    bottom: calc(14px + var(--safe-bottom));
     left: 50%;
     transform: translateX(-50%);
     width: max-content;
-    max-width: calc(100% - 24px);
+    max-width: calc(100% - 28px);
     padding: 7px 12px;
     border-radius: 14px;
     background: rgba(12, 16, 24, 0.88);
@@ -907,60 +982,81 @@
     cursor: pointer;
   }
 
-  .test-sound-row {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  /* Unified Settings Companion -/+ Stepper */
+  .sp-comp-stepper-row {
+    margin-top: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
   }
 
-  .btn-test-sound {
+  .sp-comp-step-btn {
     appearance: none;
-    border: 1px solid rgba(56, 242, 255, 0.45);
+    width: 48px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 242, 255, 0.42);
     background: rgba(56, 242, 255, 0.14);
     color: #e6fbff;
-    min-height: 44px;
-    padding: 8px 14px;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 21px;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    justify-content: center;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, background 0.14s ease, opacity 0.14s ease;
   }
 
-  .btn-test-sound:active {
-    transform: scale(0.95);
+  .sp-comp-step-btn:active {
+    transform: scale(0.93);
     background: rgba(56, 242, 255, 0.28);
   }
 
-  .btn-test-sound svg {
-    width: 16px;
-    height: 16px;
-    color: var(--accent-cyan);
+  .sp-comp-step-btn:disabled {
+    opacity: 0.35;
+    border-color: rgba(148, 163, 184, 0.22);
+    background: rgba(30, 41, 59, 0.55);
+    color: #94a3b8;
+    cursor: not-allowed;
   }
 
-  .test-sound-status {
+  .sp-comp-readout {
+    flex: 1;
+    text-align: center;
+    background: rgba(15, 23, 36, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 6px 10px;
+  }
+
+  .sp-comp-num {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--accent-cyan);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .sp-comp-badge {
+    font-size: 11.5px;
+    font-weight: 900;
+    color: var(--accent-cyan);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sp-comp-note {
+    margin-top: 8px;
     font-size: 11px;
     font-weight: 700;
-    color: var(--text-muted);
-    text-align: right;
+    line-height: 1.3;
+    color: #9bb4d4;
   }
 
-  .test-sound-status.ok {
-    color: var(--accent-emerald);
-  }
-
-  .test-sound-status.warn {
-    color: var(--accent-amber);
+  .sp-comp-note.warn {
+    color: #fcd34d;
   }
 
   .hidden-ui {
@@ -1062,13 +1158,13 @@
     gap: 10px;
   }
 
-  /* Upper-middle Home feature shelf (Bom card + room for future cards) */
+  /* Top Home feature shelf (Bom & Laser cards balanced cleanly at top) */
   .home-feature-shelf {
     width: 100%;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
+    justify-content: center;
+    gap: 12px;
     flex-wrap: wrap;
     padding: 2px 0;
   }
@@ -1076,8 +1172,8 @@
   .feature-item-card {
     appearance: none;
     position: relative;
-    min-width: 82px;
-    padding: 9px 11px 8px;
+    min-width: 104px;
+    padding: 9px 13px 8px;
     border-radius: 15px;
     border: 1px solid rgba(251, 146, 60, 0.42);
     background: linear-gradient(160deg, rgba(24, 20, 22, 0.94) 0%, rgba(12, 16, 25, 0.96) 100%);
@@ -1151,50 +1247,144 @@
     line-height: 1.1;
   }
 
-  /* Bomb Shop Modal Details */
-  .bomb-shop-hero {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: rgba(9, 13, 20, 0.78);
-    border: 1px solid rgba(251, 146, 60, 0.28);
-    border-radius: 16px;
-    padding: 13px 14px;
-    margin-bottom: 12px;
+  /* Compact Two-Card Bom Shop Modal */
+  .compact-modal-card {
+    max-width: 326px;
+    padding: 18px 16px 16px;
     text-align: left;
   }
 
-  .bomb-shop-emblem {
-    width: 52px;
-    height: 52px;
+  .compact-coins-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(9, 13, 20, 0.8);
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+
+  .compact-coins-pill span:last-child {
+    font-size: 15px;
+    font-weight: 900;
+    color: #fbbf24;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bomb-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .bomb-tier-card {
+    background: rgba(9, 13, 20, 0.84);
+    border: 1px solid rgba(251, 146, 60, 0.34);
     border-radius: 14px;
-    background: radial-gradient(circle at 35% 30%, rgba(251, 146, 60, 0.28), rgba(22, 14, 16, 0.95));
-    border: 1px solid rgba(251, 146, 60, 0.45);
+    padding: 11px 9px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+  }
+
+  .bomb-tier-card.remote {
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+
+  .bomb-tier-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(251, 146, 60, 0.16);
+    border: 1px solid rgba(251, 146, 60, 0.38);
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
   }
 
-  .bomb-shop-emblem svg {
-    width: 34px;
-    height: 34px;
+  .bomb-tier-card.remote .bomb-tier-icon {
+    background: rgba(244, 63, 94, 0.16);
+    border-color: rgba(244, 63, 94, 0.42);
   }
 
-  .bomb-shop-desc {
-    margin: 0 0 12px;
+  .bomb-tier-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .bomb-tier-name {
     font-size: 12.5px;
-    line-height: 1.48;
-    color: #c6d4ea;
-    text-align: left;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.15;
+  }
+
+  .bomb-tier-owned {
+    font-size: 11px;
+    font-weight: 800;
+    color: #93a3bd;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bomb-tier-price {
+    font-size: 12px;
+    font-weight: 900;
+    color: #fbbf24;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-bomb-mini {
+    appearance: none;
+    border: none;
+    width: 100%;
+    height: 38px;
+    margin-top: 3px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s ease;
+  }
+
+  .btn-bomb-mini:active {
+    transform: scale(0.95);
+  }
+
+  .btn-bomb-buy {
+    background: linear-gradient(135deg, #fb923c 0%, #ef4444 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 18px rgba(239, 68, 68, 0.34);
+  }
+
+  .btn-remote-buy {
+    background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 18px rgba(225, 29, 72, 0.36);
+  }
+
+  .btn-bomb-mini.unaffordable {
+    background: rgba(51, 65, 85, 0.72);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    box-shadow: none;
   }
 
   .bomb-feedback {
-    min-height: 20px;
-    margin: 0 0 12px;
-    padding: 7px 10px;
-    border-radius: 10px;
-    font-size: 12px;
+    min-height: 18px;
+    margin: 0 0 10px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    font-size: 11.5px;
     font-weight: 800;
     text-align: center;
     background: rgba(255, 255, 255, 0.05);
@@ -1211,19 +1401,6 @@
     background: rgba(255, 59, 92, 0.14);
     border: 1px solid rgba(255, 59, 92, 0.38);
     color: #fda4af;
-  }
-
-  .btn-bomb-buy {
-    background: linear-gradient(135deg, #fb923c 0%, #ef4444 100%);
-    color: #ffffff;
-    box-shadow: 0 8px 24px rgba(239, 68, 68, 0.36);
-  }
-
-  .btn-bomb-buy.unaffordable {
-    background: rgba(51, 65, 85, 0.72);
-    color: #cbd5e1;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    box-shadow: none;
   }
 
   /* Home Laser Card & Loadout Modal */
@@ -1253,60 +1430,130 @@
     white-space: nowrap;
   }
 
-  .laser-shop-hero {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: rgba(9, 13, 20, 0.78);
-    border: 1px solid rgba(56, 242, 255, 0.3);
-    border-radius: 16px;
-    padding: 13px 14px;
-    margin-bottom: 12px;
-    text-align: left;
+  /* Compact 3-Tier Laser Armory Modal */
+  .laser-modal-card {
+    max-width: 356px;
+    padding: 16px 12px 14px;
   }
 
-  .laser-shop-emblem {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    background: radial-gradient(circle at 35% 30%, rgba(56, 242, 255, 0.25), rgba(10, 18, 28, 0.95));
-    border: 1px solid rgba(56, 242, 255, 0.46);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .laser-shop-emblem svg {
-    width: 32px;
-    height: 32px;
-  }
-
-  .laser-picker-box {
-    background: rgba(9, 13, 20, 0.8);
-    border: 1px solid rgba(56, 242, 255, 0.22);
-    border-radius: 16px;
-    padding: 12px;
-    margin-bottom: 12px;
-  }
-
-  .laser-stepper-row {
+  .laser-stash-pill {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    padding: 7px 11px;
+    border-radius: 11px;
+    background: rgba(9, 13, 20, 0.82);
+    border: 1px solid rgba(56, 242, 255, 0.28);
+    margin-bottom: 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+
+  .laser-stash-pill strong {
+    color: #34d399;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .laser-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
     margin-bottom: 10px;
   }
 
-  .laser-step-btn {
-    appearance: none;
-    width: 48px;
-    height: 44px;
-    border-radius: 12px;
+  .laser-tier-card {
+    background: rgba(9, 13, 20, 0.86);
+    border: 1px solid rgba(56, 242, 255, 0.36);
+    border-radius: 13px;
+    padding: 8px 5px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+
+  .laser-tier-card.tier-2 {
+    border-color: rgba(192, 132, 252, 0.46);
+  }
+
+  .laser-tier-card.tier-3 {
+    border-color: rgba(255, 59, 92, 0.56);
+    background: linear-gradient(180deg, rgba(32, 11, 18, 0.9) 0%, rgba(12, 11, 19, 0.92) 100%);
+  }
+
+  .laser-tier-badge {
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: rgba(56, 242, 255, 0.16);
     border: 1px solid rgba(56, 242, 255, 0.42);
-    background: rgba(56, 242, 255, 0.14);
+    color: #67e8f9;
+  }
+
+  .laser-tier-card.tier-2 .laser-tier-badge {
+    background: rgba(192, 132, 252, 0.18);
+    border-color: rgba(192, 132, 252, 0.52);
+    color: #e9d5ff;
+  }
+
+  .laser-tier-card.tier-3 .laser-tier-badge {
+    background: rgba(255, 59, 92, 0.22);
+    border-color: rgba(255, 59, 92, 0.65);
+    color: #fda4af;
+  }
+
+  .laser-tier-icon {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .laser-tier-icon svg {
+    width: 26px;
+    height: 26px;
+    display: block;
+  }
+
+  .laser-tier-title {
+    font-size: 11px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.1;
+  }
+
+  .laser-tier-cost {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #93a3bd;
+    line-height: 1.1;
+  }
+
+  .laser-mini-stepper {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    margin-top: 2px;
+  }
+
+  .laser-mini-btn {
+    appearance: none;
+    width: 28px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(56, 242, 255, 0.42);
+    background: rgba(56, 242, 255, 0.15);
     color: #e6fbff;
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 900;
     line-height: 1;
     cursor: pointer;
@@ -1314,83 +1561,40 @@
     align-items: center;
     justify-content: center;
     touch-action: manipulation;
-    transition: transform 0.1s ease, background 0.14s ease, opacity 0.14s ease;
+    transition: transform 0.1s ease, opacity 0.14s ease;
   }
 
-  .laser-step-btn:active {
-    transform: scale(0.93);
-    background: rgba(56, 242, 255, 0.28);
+  .laser-tier-card.tier-2 .laser-mini-btn {
+    border-color: rgba(192, 132, 252, 0.48);
+    background: rgba(192, 132, 252, 0.16);
+    color: #f3e8ff;
   }
 
-  .laser-step-btn:disabled {
-    opacity: 0.35;
+  .laser-tier-card.tier-3 .laser-mini-btn {
+    border-color: rgba(255, 59, 92, 0.56);
+    background: rgba(255, 59, 92, 0.18);
+    color: #ffe4e6;
+  }
+
+  .laser-mini-btn:active {
+    transform: scale(0.92);
+  }
+
+  .laser-mini-btn:disabled {
+    opacity: 0.32;
     border-color: rgba(148, 163, 184, 0.22);
     background: rgba(30, 41, 59, 0.55);
     color: #94a3b8;
     cursor: not-allowed;
   }
 
-  .laser-step-readout {
+  .laser-mini-val {
     flex: 1;
     text-align: center;
-    background: rgba(15, 23, 36, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 6px 10px;
-  }
-
-  .laser-step-num {
-    font-size: 20px;
+    font-size: 14px;
     font-weight: 900;
-    color: var(--accent-cyan);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-  }
-
-  .laser-step-sub {
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-top: 2px;
-  }
-
-  .laser-quick-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .laser-quick-btn {
-    appearance: none;
-    height: 36px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.05);
-    color: #cbd5e1;
-    font-size: 11.5px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
-  }
-
-  .laser-quick-btn:active {
-    transform: scale(0.95);
-  }
-
-  .laser-quick-btn.active {
-    background: rgba(56, 242, 255, 0.18);
-    border-color: rgba(56, 242, 255, 0.65);
     color: #ffffff;
-  }
-
-  .laser-quick-btn:disabled {
-    opacity: 0.36;
-    cursor: not-allowed;
+    font-variant-numeric: tabular-nums;
   }
 
   .home-coins-pill {
@@ -1562,10 +1766,6 @@
       padding: 0 10px;
       font-size: 12px;
     }
-    .sp-companion-head {
-      flex-wrap: wrap;
-      gap: 4px;
-    }
   }
 
   @media (max-width: 345px) {
@@ -1592,104 +1792,6 @@
     .target-progress {
       font-size: 10px;
     }
-    .sp-comp-pill {
-      height: 36px;
-      font-size: 11px;
-    }
-  }
-
-  /* Pre-Game Companion Selector on Home Screen */
-  .sp-companion-box {
-    width: 100%;
-    background: rgba(12, 18, 29, 0.88);
-    border: 1px solid rgba(56, 242, 255, 0.24);
-    border-radius: 16px;
-    padding: 12px 13px;
-    text-align: left;
-    pointer-events: auto;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
-  }
-
-  .sp-companion-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 9px;
-  }
-
-  .sp-companion-title {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  .sp-companion-badge {
-    font-size: 12px;
-    font-weight: 900;
-    color: var(--accent-cyan);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sp-companion-pills {
-    display: grid;
-    grid-template-columns: repeat(9, 1fr);
-    gap: 5px;
-  }
-
-  .sp-comp-pill {
-    appearance: none;
-    height: 40px;
-    padding: 0;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(15, 22, 34, 0.92);
-    color: var(--text-muted);
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    pointer-events: auto;
-    touch-action: manipulation;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
-  }
-
-  .sp-comp-pill.over-budget {
-    border-color: rgba(251, 191, 36, 0.26);
-    color: rgba(251, 191, 36, 0.72);
-  }
-
-  .sp-comp-pill.active {
-    border-color: var(--accent-cyan);
-    background: rgba(56, 242, 255, 0.2);
-    color: #ffffff;
-    box-shadow: 0 0 10px rgba(56, 242, 255, 0.28);
-  }
-
-  .sp-comp-pill.active.over-budget {
-    border-color: var(--accent-amber);
-    background: rgba(251, 191, 36, 0.18);
-    color: #fef3c7;
-    box-shadow: 0 0 10px rgba(251, 191, 36, 0.24);
-  }
-
-  .sp-comp-pill:active {
-    transform: scale(0.92);
-  }
-
-  .sp-companion-note {
-    margin-top: 8px;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.35;
-    color: #9bb4d4;
-  }
-
-  .sp-companion-note.warn {
-    color: #fcd34d;
   }
 </style>
 </head>
@@ -1761,32 +1863,72 @@
       </div>
     </div>
 
+    <!-- Right Side-Edge Tactical Action Rail -->
     <div class="laser-dock hidden-ui" id="laserDock">
-      <button class="laser-fab bomb-fab empty" id="btnThrowBomb" aria-label="Throw Bomb">
+      <button class="side-fab detonate-fab hidden-ui" id="btnDetonateRemote" aria-label="Detonate Remote Bomb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span class="side-fab-label">Boom</span>
+        <span class="side-fab-count" id="hudPlantedRemoteCount">0</span>
+      </button>
+
+      <button class="side-fab bomb-fab empty" id="btnThrowBomb" aria-label="Throw Normal Bomb">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="14" r="6.8" fill="rgba(251,146,60,0.2)"></circle>
           <path d="M15.4 9.6L18 7"></path>
           <path d="M19 3l.7 1.7 1.7.7-1.7.7L19 7.8l-.7-1.7-1.7-.7 1.7-.7z" fill="#fde047" stroke="none"></path>
         </svg>
-        <span id="bombBtnLabel">Throw Bomb</span>
-        <span class="laser-count bomb-count" id="hudBombCount">0</span>
+        <span class="side-fab-label" id="bombBtnLabel">Bomb</span>
+        <span class="side-fab-count" id="hudBombCount">0</span>
       </button>
-      <div class="laser-bonus-pill" id="laserBonusPill" aria-label="Stored laser stash reward progress">
-        <span class="laser-bonus-dots">
-          <span class="bonus-dot" id="laserDot1"></span>
-          <span class="bonus-dot" id="laserDot2"></span>
-        </span>
-        <span id="hudLaserProgress">Stash: 0 &bull; 0/2</span>
-      </div>
-      <button class="laser-fab" id="btnFitLaser" aria-label="Fit Laser Trap">
+
+      <button class="side-fab remote-fab empty" id="btnRemoteBomb" aria-label="Plant Remote Bomb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="9" width="16" height="10" rx="3" fill="rgba(244,63,94,0.22)"></rect>
+          <line x1="12" y1="9" x2="12" y2="4"></line>
+          <circle cx="12" cy="3.5" r="1.3" fill="#fde047" stroke="none"></circle>
+          <circle cx="9" cy="14" r="1.4" fill="#fb7185" stroke="none"></circle>
+        </svg>
+        <span class="side-fab-label" id="remoteBombBtnLabel">Rem</span>
+        <span class="side-fab-count" id="hudRemoteBombCount">0</span>
+      </button>
+
+      <button class="side-fab laser-t1-fab empty" id="btnLaserT1" aria-label="Tier 1 Laser 1x">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="6" cy="12" r="3"></circle>
           <line x1="9" y1="12" x2="22" y2="12"></line>
           <polyline points="17 8 22 12 17 16"></polyline>
         </svg>
-        <span id="laserBtnLabel">Fit Laser</span>
-        <span class="laser-count" id="hudLaserCount">0</span>
+        <span class="side-fab-label">1x Lsr</span>
+        <span class="side-fab-count" id="hudLaserT1Count">0</span>
       </button>
+
+      <button class="side-fab laser-t2-fab hidden-ui" id="btnLaserT2" aria-label="Tier 2 Laser 2x">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="12" r="3"></circle>
+          <line x1="9" y1="10" x2="22" y2="10"></line>
+          <line x1="9" y1="14" x2="22" y2="14"></line>
+        </svg>
+        <span class="side-fab-label">2x Lsr</span>
+        <span class="side-fab-count" id="hudLaserT2Count">0</span>
+      </button>
+
+      <button class="side-fab laser-t3-fab hidden-ui" id="btnLaserT3" aria-label="Tier 3 Instant Kill Laser">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span class="side-fab-label">3x Kill</span>
+        <span class="side-fab-count" id="hudLaserT3Count">0</span>
+      </button>
+
+      <div class="laser-bonus-pill" id="laserBonusPill" aria-label="Stored laser stash">
+        <span class="laser-bonus-dots">
+          <span class="bonus-dot" id="laserDot1"></span>
+          <span class="bonus-dot" id="laserDot2"></span>
+        </span>
+        <span id="hudLaserProgress">S:0</span>
+      </div>
     </div>
 
     <div class="hint-bar hidden-ui" id="hintBar">Tap destination or WASD to move &bull; Kill: +1 Stash Laser &bull; +250 Coins</div>
@@ -1826,7 +1968,7 @@
               </svg>
             </span>
             <span class="feature-card-label">Bom</span>
-            <span class="feature-card-price">25,000</span>
+            <span class="feature-card-price" id="homeBomMeta">25K / 35K</span>
           </button>
           <button class="feature-item-card feature-card-laser" id="btnHomeLaserCard" type="button" aria-label="Laser Armory and Pre-Game Selection">
             <span class="feature-card-badge laser-badge hidden-ui" id="homeLaserSelectedBadge">0</span>
@@ -1872,26 +2014,7 @@
             </svg>
           </div>
           <p class="home-sub">Tactical Warehouse Infiltration &amp; Companion Squads</p>
-          <div class="home-progress-pill" id="homeProgressPill">Sector 1 &bull; 0 Lasers Saved</div>
-        </div>
-
-        <div class="sp-companion-box" id="spCompanionBox">
-          <div class="sp-companion-head">
-            <span class="sp-companion-title">Pre-Game Companions</span>
-            <span class="sp-companion-badge" id="spCompanionCountText">5 Bots &bull; 1250 Coins</span>
-          </div>
-          <div class="sp-companion-pills" id="spCompanionGroup" role="group" aria-label="Select Single Player Companions">
-            <button class="sp-comp-pill" type="button" data-bots="0">0</button>
-            <button class="sp-comp-pill" type="button" data-bots="1">1</button>
-            <button class="sp-comp-pill" type="button" data-bots="2">2</button>
-            <button class="sp-comp-pill" type="button" data-bots="3">3</button>
-            <button class="sp-comp-pill" type="button" data-bots="4">4</button>
-            <button class="sp-comp-pill active" type="button" data-bots="5">5</button>
-            <button class="sp-comp-pill" type="button" data-bots="6">6</button>
-            <button class="sp-comp-pill" type="button" data-bots="7">7</button>
-            <button class="sp-comp-pill" type="button" data-bots="8">8</button>
-          </div>
-          <div class="sp-companion-note" id="spCompanionCostNote">-250 Coins per companion &bull; +250 Coins per enemy kill</div>
+          <div class="home-progress-pill" id="homeProgressPill">Sector 1 &bull; 0 Lasers Stashed</div>
         </div>
 
         <div class="home-actions">
@@ -1978,12 +2101,12 @@
       </div>
     </div>
 
-    <!-- Settings Overlay (Opened from Home Screen) -->
+    <!-- Settings Overlay (Opened from Home or Pause) -->
     <div class="overlay" id="overlaySettings">
       <div class="card settings-card">
         <div class="settings-header">
           <div>
-            <span class="card-tag tag-levels" style="margin-bottom: 6px;">Audio &amp; Controls</span>
+            <span class="card-tag tag-levels" style="margin-bottom: 6px;">Audio &amp; Squad</span>
             <h2 class="card-title" style="margin: 0;">Settings</h2>
           </div>
           <button class="settings-close-icon" id="btnCloseSettingsTop" aria-label="Close Settings">
@@ -1997,10 +2120,10 @@
           <div class="setting-row">
             <div class="setting-row-top">
               <div>
-                <div class="setting-label">Sound Effects</div>
-                <div class="setting-desc">Procedural combat, laser &amp; defeat SFX</div>
+                <div class="setting-label">Sound</div>
+                <div class="setting-desc">Audio ON / OFF</div>
               </div>
-              <button class="switch-btn on" id="btnToggleSound" role="switch" aria-checked="true" aria-label="Toggle Sound Effects">
+              <button class="switch-btn on" id="btnToggleSound" role="switch" aria-checked="true" aria-label="Toggle Sound">
                 <span class="switch-knob"></span>
                 <span class="switch-text" id="soundToggleText">ON</span>
               </button>
@@ -2009,25 +2132,31 @@
           <div class="setting-row">
             <div class="setting-row-top">
               <div>
-                <div class="setting-label">Sound Volume</div>
-                <div class="setting-desc">Master audio level (0% &ndash; 100%)</div>
+                <div class="setting-label">Volume</div>
+                <div class="setting-desc">0% &ndash; 100%</div>
               </div>
               <span class="volume-val" id="volumeValueText">85%</span>
             </div>
             <div class="volume-slider-wrap">
-              <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" step="1" value="85" aria-label="Sound Volume" />
+              <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" step="1" value="85" aria-label="Volume" />
             </div>
-            <div class="test-sound-row">
-              <button class="btn-test-sound" id="btnTestSound" type="button" aria-label="Test Sound">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-                </svg>
-                <span>Test Sound</span>
-              </button>
-              <span class="test-sound-status" id="testSoundStatus">Tap to verify audio</span>
+          </div>
+          <div class="setting-row">
+            <div class="setting-row-top">
+              <div>
+                <div class="setting-label">Companions</div>
+                <div class="setting-desc">Pre-game bots (0 &ndash; 8)</div>
+              </div>
+              <span class="sp-comp-badge" id="spCompanionCountText">5 Bots &bull; 1,250</span>
             </div>
+            <div class="sp-comp-stepper-row">
+              <button class="sp-comp-step-btn" id="btnCompDec" type="button" aria-label="Decrease Companions">&minus;</button>
+              <div class="sp-comp-readout">
+                <div class="sp-comp-num" id="spCompanionStepperVal">5</div>
+              </div>
+              <button class="sp-comp-step-btn" id="btnCompInc" type="button" aria-label="Increase Companions">+</button>
+            </div>
+            <div class="sp-comp-note" id="spCompanionCostNote">250 Coins/bot &bull; 0 = Solo</div>
           </div>
         </div>
         <button class="btn-primary btn-win" id="btnCloseSettings">Done</button>
@@ -2049,12 +2178,11 @@
       </div>
     </div>
 
-    <!-- Bomb Detail & Purchase Modal (Opened from Home Bom Card) -->
+    <!-- Compact Two-Card Bom Shop Modal -->
     <div class="overlay" id="overlayBombShop">
-      <div class="card settings-card">
-        <div class="settings-header">
+      <div class="card settings-card compact-modal-card">
+        <div class="settings-header" style="margin-bottom:10px;">
           <div>
-            <span class="card-tag tag-revive" style="margin-bottom: 6px;">Tactical Ordnance</span>
             <h2 class="card-title" style="margin: 0;">Bom</h2>
           </div>
           <button class="settings-close-icon" id="btnCloseBombShopTop" aria-label="Close Bom Shop">
@@ -2065,53 +2193,56 @@
           </button>
         </div>
 
-        <div class="bomb-shop-hero">
-          <div class="bomb-shop-emblem" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <circle cx="14" cy="19" r="9.5" fill="rgba(251,146,60,0.28)" stroke="#fb923c" stroke-width="2.2"/>
-              <circle cx="11" cy="16" r="2.2" fill="rgba(255,255,255,0.5)"/>
-              <path d="M19.5 11.5L22.5 8.5" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/>
-              <rect x="17.2" y="10.2" width="4.4" height="3.2" rx="1" transform="rotate(-45 19.4 11.8)" fill="#94a3b8"/>
-              <path d="M24.5 3.5L25.6 6.2L28.3 7.3L25.6 8.4L24.5 11.1L23.4 8.4L20.7 7.3L23.4 6.2Z" fill="#fde047"/>
-            </svg>
+        <div class="compact-coins-pill">
+          <span>Your Coins</span>
+          <span id="bombShopCoinsVal">0</span>
+        </div>
+
+        <div class="bomb-grid-2">
+          <div class="bomb-tier-card">
+            <div class="bomb-tier-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none">
+                <circle cx="14" cy="19" r="9" fill="rgba(251,146,60,0.28)" stroke="#fb923c" stroke-width="2.2"/>
+                <path d="M19.5 11.5L22.5 8.5" stroke="#cbd5e1" stroke-width="2.3" stroke-linecap="round"/>
+                <path d="M24.5 3.5L25.6 6.2L28.3 7.3L25.6 8.4L24.5 11.1L23.4 8.4L20.7 7.3L23.4 6.2Z" fill="#fde047"/>
+              </svg>
+            </div>
+            <div class="bomb-tier-name">Normal Bomb</div>
+            <div class="bomb-tier-owned">Owned: <span id="bombShopNormalOwnedVal">0</span></div>
+            <div class="bomb-tier-price">25,000</div>
+            <button class="btn-bomb-mini btn-bomb-buy" id="btnBuyNormalBomb" type="button">Buy</button>
           </div>
-          <div style="flex:1;min-width:0;">
-            <div class="stat-label" style="margin-bottom:2px;">High-Explosive Charge</div>
-            <div style="font-size:15px;font-weight:900;color:#ffffff;">Price: <span style="color:#fbbf24;">25,000 Coins</span></div>
+
+          <div class="bomb-tier-card remote">
+            <div class="bomb-tier-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none">
+                <rect x="6" y="12" width="20" height="12" rx="3.5" fill="rgba(244,63,94,0.26)" stroke="#fb7185" stroke-width="2.2"/>
+                <line x1="16" y1="12" x2="16" y2="6" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="16" cy="5" r="2" fill="#fde047"/>
+                <circle cx="12" cy="18" r="2" fill="#fb7185"/>
+              </svg>
+            </div>
+            <div class="bomb-tier-name">Remote Bomb</div>
+            <div class="bomb-tier-owned">Owned: <span id="bombShopRemoteOwnedVal">0</span></div>
+            <div class="bomb-tier-price">35,000</div>
+            <button class="btn-bomb-mini btn-remote-buy" id="btnBuyRemoteBomb" type="button">Buy</button>
           </div>
         </div>
 
-        <p class="bomb-shop-desc">
-          Throw during active missions to detonate a wide-radius shockwave that deals heavy blast damage (320 DMG), eliminates nearby guards, and draws enemy squads toward the explosion. Unused bombs carry over across levels and sessions.
-        </p>
-
-        <div class="stats-row">
-          <div class="stat-box" style="text-align:center;">
-            <div class="stat-label">Owned</div>
-            <div class="stat-val" id="bombShopOwnedVal" style="color:#fb923c;">0</div>
-          </div>
-          <div class="stat-box" style="text-align:center;">
-            <div class="stat-label">Your Coins</div>
-            <div class="stat-val" id="bombShopCoinsVal" style="color:#fbbf24;">0</div>
-          </div>
-        </div>
-
-        <div class="bomb-feedback" id="bombShopFeedback">Tap Buy Bom to add one charge to your loadout.</div>
+        <div class="bomb-feedback" id="bombShopFeedback">Select a bomb type to buy.</div>
 
         <div class="btn-stack">
-          <button class="btn-primary btn-bomb-buy" id="btnBuyBomb">Buy Bom &bull; 25,000 Coins</button>
           <button class="btn-secondary" id="btnCloseBombShop">Close</button>
         </div>
       </div>
     </div>
 
-    <!-- Laser Armory & Pre-Game Loadout Selection Modal -->
+    <!-- Compact 3-Tier Laser Armory Modal -->
     <div class="overlay" id="overlayLaserLoadout">
-      <div class="card settings-card">
-        <div class="settings-header">
+      <div class="card settings-card compact-modal-card laser-modal-card">
+        <div class="settings-header" style="margin-bottom:10px;">
           <div>
-            <span class="card-tag tag-levels" style="margin-bottom: 6px;">Laser Armory</span>
-            <h2 class="card-title" style="margin: 0;">Laser Loadout</h2>
+            <h2 class="card-title" style="margin: 0;">Laser</h2>
           </div>
           <button class="settings-close-icon" id="btnCloseLaserModalTop" aria-label="Close Laser Loadout">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -2121,54 +2252,68 @@
           </button>
         </div>
 
-        <div class="laser-shop-hero">
-          <div class="laser-shop-emblem" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <circle cx="8" cy="16" r="4.5" fill="rgba(56,242,255,0.22)" stroke="#38f2ff" stroke-width="2"/>
-              <circle cx="8" cy="16" r="1.8" fill="#34d399"/>
-              <line x1="12.5" y1="16" x2="29" y2="16" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
-              <line x1="12.5" y1="16" x2="29" y2="16" stroke="#ecfeff" stroke-width="1.2" stroke-linecap="round"/>
-              <polyline points="23 11 29 16 23 21" stroke="#38f2ff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <div style="flex:1;min-width:0;">
-            <div class="stat-label" style="margin-bottom:2px;">Pre-Game Laser Select</div>
-            <div style="font-size:13.5px;font-weight:800;color:#ffffff;">Choose how many stored lasers to deploy.</div>
-          </div>
+        <div class="laser-stash-pill">
+          <span>Stash Available: <strong id="laserModalLeftVal">0</strong></span>
+          <span>Total: <strong id="laserModalStoredVal" style="color:#38f2ff;">0</strong></span>
         </div>
 
-        <p class="bomb-shop-desc">
-          During gameplay you can only place up to the lasers selected here. New lasers earned from eliminating enemies (+1 per kill, or 1 per 2 laser kills) go straight into your Stored Stash for upcoming runs.
-        </p>
-
-        <div class="stats-row">
-          <div class="stat-box" style="text-align:center;">
-            <div class="stat-label">Equipped (Run)</div>
-            <div class="stat-val" id="laserModalSelectedVal" style="color:#38f2ff;">0</div>
-          </div>
-          <div class="stat-box" style="text-align:center;">
-            <div class="stat-label">Stored Stash</div>
-            <div class="stat-val" id="laserModalStoredVal" style="color:#34d399;">0</div>
-          </div>
-        </div>
-
-        <div class="laser-picker-box">
-          <div class="laser-stepper-row">
-            <button class="laser-step-btn" id="btnLaserDec" type="button" aria-label="Decrease Equipped Lasers">&minus;</button>
-            <div class="laser-step-readout">
-              <div class="laser-step-num" id="laserModalStepperVal">0</div>
-              <div class="laser-step-sub">Selected for Next Run</div>
+        <div class="laser-grid-3">
+          <div class="laser-tier-card tier-1">
+            <span class="laser-tier-badge">1x</span>
+            <div class="laser-tier-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <circle cx="6" cy="14" r="3.4" fill="rgba(56,242,255,0.24)" stroke="#38f2ff" stroke-width="1.8"/>
+                <line x1="9.5" y1="14" x2="25" y2="14" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/>
+                <line x1="9.5" y1="14" x2="25" y2="14" stroke="#ecfeff" stroke-width="1" stroke-linecap="round"/>
+              </svg>
             </div>
-            <button class="laser-step-btn" id="btnLaserInc" type="button" aria-label="Increase Equipped Lasers">+</button>
+            <div class="laser-tier-title">Tier 1</div>
+            <div class="laser-tier-cost">1 Stash</div>
+            <div class="laser-mini-stepper">
+              <button class="laser-mini-btn" id="btnLaserT1Dec" type="button" aria-label="Decrease Tier 1 Lasers">&minus;</button>
+              <span class="laser-mini-val" id="laserTier1Val">0</span>
+              <button class="laser-mini-btn" id="btnLaserT1Inc" type="button" aria-label="Increase Tier 1 Lasers">+</button>
+            </div>
           </div>
-          <div class="laser-quick-row">
-            <button class="laser-quick-btn" id="btnLaserQuick0" type="button">None (0)</button>
-            <button class="laser-quick-btn" id="btnLaserQuickHalf" type="button">Half</button>
-            <button class="laser-quick-btn" id="btnLaserQuickMax" type="button">Max</button>
+
+          <div class="laser-tier-card tier-2">
+            <span class="laser-tier-badge">2x</span>
+            <div class="laser-tier-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <circle cx="6" cy="14" r="3.6" fill="rgba(192,132,252,0.28)" stroke="#d8b4fe" stroke-width="1.9"/>
+                <line x1="9.5" y1="11.5" x2="25" y2="11.5" stroke="#c084fc" stroke-width="2.3" stroke-linecap="round"/>
+                <line x1="9.5" y1="16.5" x2="25" y2="16.5" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="laser-tier-title">Tier 2</div>
+            <div class="laser-tier-cost">2 Stash</div>
+            <div class="laser-mini-stepper">
+              <button class="laser-mini-btn" id="btnLaserT2Dec" type="button" aria-label="Decrease Tier 2 Lasers">&minus;</button>
+              <span class="laser-mini-val" id="laserTier2Val">0</span>
+              <button class="laser-mini-btn" id="btnLaserT2Inc" type="button" aria-label="Increase Tier 2 Lasers">+</button>
+            </div>
+          </div>
+
+          <div class="laser-tier-card tier-3">
+            <span class="laser-tier-badge">3x Kill</span>
+            <div class="laser-tier-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <circle cx="6" cy="14" r="4" fill="rgba(255,59,92,0.34)" stroke="#ff5c7a" stroke-width="2"/>
+                <line x1="9.5" y1="14" x2="25" y2="14" stroke="#ff3b5c" stroke-width="4.4" stroke-linecap="round"/>
+                <line x1="9.5" y1="14" x2="25" y2="14" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="laser-tier-title">Tier 3</div>
+            <div class="laser-tier-cost">3 Stash</div>
+            <div class="laser-mini-stepper">
+              <button class="laser-mini-btn" id="btnLaserT3Dec" type="button" aria-label="Decrease Tier 3 Lasers">&minus;</button>
+              <span class="laser-mini-val" id="laserTier3Val">0</span>
+              <button class="laser-mini-btn" id="btnLaserT3Inc" type="button" aria-label="Increase Tier 3 Lasers">+</button>
+            </div>
           </div>
         </div>
 
-        <div class="bomb-feedback" id="laserModalNote">Select lasers from your Stored Stash before deploying.</div>
+        <div class="bomb-feedback" id="laserModalNote">Used 0 &bull; Left 0</div>
 
         <div class="btn-stack">
           <button class="btn-primary btn-win" id="btnCloseLaserModal">Done</button>
@@ -2237,15 +2382,19 @@
   const PLAYER_STARTING_LASERS = 0;
   const PLAYER_LASER_RANGE = 520;
   const PLAYER_LASER_DMG = 55;
+  const LASER_TIER_COST = { 1: 1, 2: 2, 3: 3 };
   const SCORE_PER_KILL = 250;
   const COMPANION_COST = 250;
   const SP_MAX_COMPANIONS = 8;
   const BOMB_COST = 25000;
+  const NORMAL_BOMB_RADIUS = 168;
   const BOMB_THROW_RANGE = 240;
-  const BOMB_BLAST_RADIUS = 168;
-  const BOMB_BLAST_DMG = 320;
+  const BOMB_BLAST_RADIUS = NORMAL_BOMB_RADIUS;
   const BOMB_FLIGHT_DUR = 0.30;
   const BOMB_FUSE_DUR = 0.38;
+  const REMOTE_BOMB_COST = 35000;
+  const REMOTE_BOMB_RADIUS = 240;
+  const REMOTE_PLACE_RANGE = 270;
 
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -2270,12 +2419,20 @@
   const btnHome = document.getElementById('btnHome');
   const btnLevelSelect = document.getElementById('btnLevelSelect');
   const laserDock = document.getElementById('laserDock');
+  const btnDetonateRemote = document.getElementById('btnDetonateRemote');
+  const hudPlantedRemoteCount = document.getElementById('hudPlantedRemoteCount');
   const btnThrowBomb = document.getElementById('btnThrowBomb');
   const bombBtnLabel = document.getElementById('bombBtnLabel');
   const hudBombCount = document.getElementById('hudBombCount');
-  const btnFitLaser = document.getElementById('btnFitLaser');
-  const laserBtnLabel = document.getElementById('laserBtnLabel');
-  const hudLaserCount = document.getElementById('hudLaserCount');
+  const btnRemoteBomb = document.getElementById('btnRemoteBomb');
+  const remoteBombBtnLabel = document.getElementById('remoteBombBtnLabel');
+  const hudRemoteBombCount = document.getElementById('hudRemoteBombCount');
+  const btnLaserT1 = document.getElementById('btnLaserT1');
+  const hudLaserT1Count = document.getElementById('hudLaserT1Count');
+  const btnLaserT2 = document.getElementById('btnLaserT2');
+  const hudLaserT2Count = document.getElementById('hudLaserT2Count');
+  const btnLaserT3 = document.getElementById('btnLaserT3');
+  const hudLaserT3Count = document.getElementById('hudLaserT3Count');
   const laserBonusPill = document.getElementById('laserBonusPill');
   const hudLaserProgress = document.getElementById('hudLaserProgress');
   const laserDot1 = document.getElementById('laserDot1');
@@ -2290,10 +2447,13 @@
   const homeProgressPill = document.getElementById('homeProgressPill');
   const btnHomeBomCard = document.getElementById('btnHomeBomCard');
   const homeBomCountBadge = document.getElementById('homeBomCountBadge');
+  const homeBomMeta = document.getElementById('homeBomMeta');
   const btnHomeLaserCard = document.getElementById('btnHomeLaserCard');
   const homeLaserSelectedBadge = document.getElementById('homeLaserSelectedBadge');
   const homeLaserMeta = document.getElementById('homeLaserMeta');
-  const spCompanionGroup = document.getElementById('spCompanionGroup');
+  const btnCompDec = document.getElementById('btnCompDec');
+  const btnCompInc = document.getElementById('btnCompInc');
+  const spCompanionStepperVal = document.getElementById('spCompanionStepperVal');
   const spCompanionCountText = document.getElementById('spCompanionCountText');
   const spCompanionCostNote = document.getElementById('spCompanionCostNote');
   const btnPlaySingle = document.getElementById('btnPlaySingle');
@@ -2337,8 +2497,6 @@
   const soundToggleText = document.getElementById('soundToggleText');
   const volumeSlider = document.getElementById('volumeSlider');
   const volumeValueText = document.getElementById('volumeValueText');
-  const btnTestSound = document.getElementById('btnTestSound');
-  const testSoundStatus = document.getElementById('testSoundStatus');
 
   const overlayPause = document.getElementById('overlayPause');
   const pauseSubtitle = document.getElementById('pauseSubtitle');
@@ -2350,22 +2508,27 @@
   const overlayBombShop = document.getElementById('overlayBombShop');
   const btnCloseBombShopTop = document.getElementById('btnCloseBombShopTop');
   const btnCloseBombShop = document.getElementById('btnCloseBombShop');
-  const bombShopOwnedVal = document.getElementById('bombShopOwnedVal');
+  const bombShopNormalOwnedVal = document.getElementById('bombShopNormalOwnedVal');
+  const bombShopRemoteOwnedVal = document.getElementById('bombShopRemoteOwnedVal');
   const bombShopCoinsVal = document.getElementById('bombShopCoinsVal');
   const bombShopFeedback = document.getElementById('bombShopFeedback');
-  const btnBuyBomb = document.getElementById('btnBuyBomb');
+  const btnBuyNormalBomb = document.getElementById('btnBuyNormalBomb');
+  const btnBuyRemoteBomb = document.getElementById('btnBuyRemoteBomb');
 
   const overlayLaserLoadout = document.getElementById('overlayLaserLoadout');
   const btnCloseLaserModalTop = document.getElementById('btnCloseLaserModalTop');
   const btnCloseLaserModal = document.getElementById('btnCloseLaserModal');
-  const laserModalSelectedVal = document.getElementById('laserModalSelectedVal');
+  const laserModalLeftVal = document.getElementById('laserModalLeftVal');
   const laserModalStoredVal = document.getElementById('laserModalStoredVal');
-  const btnLaserDec = document.getElementById('btnLaserDec');
-  const btnLaserInc = document.getElementById('btnLaserInc');
-  const laserModalStepperVal = document.getElementById('laserModalStepperVal');
-  const btnLaserQuick0 = document.getElementById('btnLaserQuick0');
-  const btnLaserQuickHalf = document.getElementById('btnLaserQuickHalf');
-  const btnLaserQuickMax = document.getElementById('btnLaserQuickMax');
+  const laserTier1Val = document.getElementById('laserTier1Val');
+  const laserTier2Val = document.getElementById('laserTier2Val');
+  const laserTier3Val = document.getElementById('laserTier3Val');
+  const btnLaserT1Dec = document.getElementById('btnLaserT1Dec');
+  const btnLaserT1Inc = document.getElementById('btnLaserT1Inc');
+  const btnLaserT2Dec = document.getElementById('btnLaserT2Dec');
+  const btnLaserT2Inc = document.getElementById('btnLaserT2Inc');
+  const btnLaserT3Dec = document.getElementById('btnLaserT3Dec');
+  const btnLaserT3Inc = document.getElementById('btnLaserT3Inc');
   const laserModalNote = document.getElementById('laserModalNote');
 
   // =========================================================================
@@ -2795,26 +2958,6 @@
           zSrc.start(t);
           zSrc.stop(t + 0.095);
         }
-      });
-    },
-
-    // Clear audible test chime + crisp strike cue for Settings verification
-    playTestTone() {
-      this.withReadyCtx((t) => {
-        [587.33, 880, 1174.66].forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = i === 1 ? 'triangle' : 'sine';
-          const st = t + i * 0.065;
-          osc.frequency.setValueAtTime(freq, st);
-          gain.gain.setValueAtTime(0.001, st);
-          gain.gain.linearRampToValueAtTime(0.38, st + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.001, st + 0.17);
-          osc.connect(gain);
-          gain.connect(this.masterGain);
-          osc.start(st);
-          osc.stop(st + 0.18);
-        });
       });
     },
 
@@ -3314,6 +3457,9 @@
     playerLasers: [],
     storedLasers: 0,
     selectedLasers: 0,
+    selectedLaserTiers: { t1: 0, t2: 0, t3: 0 },
+    runLasers: { t1: 0, t2: 0, t3: 0 },
+    activeLaserTier: 1,
     laserCharges: PLAYER_STARTING_LASERS,
     levelStartLaserCharges: PLAYER_STARTING_LASERS,
     laserKillProgress: 0,
@@ -3324,9 +3470,14 @@
     laserMode: false,
     laserDraft: null,
     bombCount: 0,
+    normalBombs: 0,
+    remoteBombs: 0,
     bombMode: false,
     bombDraft: null,
+    remoteMode: false,
+    remoteDraft: null,
     bombs: [],
+    plantedRemoteBombs: [],
     settingsReturnTo: null,
     medkits: [],
     bullets: [],
@@ -3379,6 +3530,45 @@
     return clamp(Math.floor(n), 0, SP_MAX_COMPANIONS);
   }
 
+  function getLaserTiersStashCost(tiers) {
+    const t = tiers || {};
+    const t1 = Math.max(0, Math.floor(t.t1 || 0));
+    const t2 = Math.max(0, Math.floor(t.t2 || 0));
+    const t3 = Math.max(0, Math.floor(t.t3 || 0));
+    return t1 + t2 * 2 + t3 * 3;
+  }
+
+  function getLaserTiersTotalCount(tiers) {
+    const t = tiers || {};
+    return Math.max(0, Math.floor(t.t1 || 0)) +
+      Math.max(0, Math.floor(t.t2 || 0)) +
+      Math.max(0, Math.floor(t.t3 || 0));
+  }
+
+  function normalizeLaserTiers(rawTiers, maxStash) {
+    const budget = Math.max(0, Math.floor(maxStash || 0));
+    const src = rawTiers && typeof rawTiers === 'object' ? rawTiers : {};
+    let rem = budget;
+    const reqT3 = Number.isFinite(Number(src.t3)) ? Math.max(0, Math.floor(Number(src.t3))) : 0;
+    const t3 = Math.min(reqT3, Math.floor(rem / 3));
+    rem -= t3 * 3;
+    const reqT2 = Number.isFinite(Number(src.t2)) ? Math.max(0, Math.floor(Number(src.t2))) : 0;
+    const t2 = Math.min(reqT2, Math.floor(rem / 2));
+    rem -= t2 * 2;
+    const reqT1 = Number.isFinite(Number(src.t1)) ? Math.max(0, Math.floor(Number(src.t1))) : 0;
+    const t1 = Math.min(reqT1, rem);
+    return { t1, t2, t3 };
+  }
+
+  function sanitizeRunLasers(rawRun) {
+    const src = rawRun && typeof rawRun === 'object' ? rawRun : {};
+    return {
+      t1: Number.isFinite(Number(src.t1)) ? Math.max(0, Math.floor(Number(src.t1))) : 0,
+      t2: Number.isFinite(Number(src.t2)) ? Math.max(0, Math.floor(Number(src.t2))) : 0,
+      t3: Number.isFinite(Number(src.t3)) ? Math.max(0, Math.floor(Number(src.t3))) : 0
+    };
+  }
+
   function loadProgress() {
     const raw = readStorage(STORAGE_KEY);
     if (!raw) return null;
@@ -3399,13 +3589,21 @@
       const storedLasers = hasStoredField
         ? Math.max(0, Math.floor(data.storedLasers))
         : legacyCharges;
-      const unspentRunLasers = hasStoredField ? legacyCharges : 0;
+      const savedRunLasers = (data.runLasers && typeof data.runLasers === 'object')
+        ? sanitizeRunLasers(data.runLasers)
+        : { t1: hasStoredField ? legacyCharges : 0, t2: 0, t3: 0 };
+      const unspentRunLasers = getLaserTiersStashCost(savedRunLasers);
       const totalAvailableLasers = storedLasers + unspentRunLasers;
+      const hasTierField = data.selectedLaserTiers && typeof data.selectedLaserTiers === 'object';
       const hasSelectedField = Object.prototype.hasOwnProperty.call(data, 'selectedLasers') &&
         Number.isFinite(data.selectedLasers);
-      const selectedLasers = hasSelectedField
-        ? clamp(Math.floor(data.selectedLasers), 0, totalAvailableLasers)
-        : totalAvailableLasers;
+      const selectedLaserTiers = hasTierField
+        ? normalizeLaserTiers(data.selectedLaserTiers, totalAvailableLasers)
+        : normalizeLaserTiers(
+            { t1: hasSelectedField ? Math.max(0, Math.floor(data.selectedLasers)) : totalAvailableLasers, t2: 0, t3: 0 },
+            totalAvailableLasers
+          );
+      const selectedLasers = getLaserTiersTotalCount(selectedLaserTiers);
       const laserKillProgress = Number.isFinite(data.laserKillProgress)
         ? Math.max(0, Math.floor(data.laserKillProgress)) % 2
         : 0;
@@ -3417,7 +3615,13 @@
         ? clamp(data.volume, 0, 1)
         : 0.85;
       const score = Number.isFinite(data.score) ? Math.max(0, Math.floor(data.score)) : 0;
-      const bombCount = Number.isFinite(data.bombCount) ? Math.max(0, Math.floor(data.bombCount)) : 0;
+      const legacyBombCount = Number.isFinite(data.bombCount) ? Math.max(0, Math.floor(data.bombCount)) : 0;
+      const normalBombs = Number.isFinite(data.normalBombs)
+        ? Math.max(0, Math.floor(data.normalBombs))
+        : legacyBombCount;
+      const remoteBombs = Number.isFinite(data.remoteBombs)
+        ? Math.max(0, Math.floor(data.remoteBombs))
+        : 0;
       const hasCompField = Object.prototype.hasOwnProperty.call(data, 'spCompanionCount') &&
         data.spCompanionCount !== null &&
         data.spCompanionCount !== undefined &&
@@ -3431,13 +3635,17 @@
         storedLasers,
         unspentRunLasers,
         selectedLasers,
+        selectedLaserTiers,
+        runLasers: savedRunLasers,
         laserCharges: legacyCharges,
         laserKillProgress,
         completedLevels: completed,
         muted,
         volume,
         score,
-        bombCount,
+        bombCount: normalBombs,
+        normalBombs,
+        remoteBombs,
         spCompanionCount
       };
     } catch (_) {
@@ -3449,36 +3657,47 @@
     const o = overrideData || {};
     const isWinPendingNext = state.status === 'win';
     const defaultLvl = isWinPendingNext ? state.levelIndex + 1 : state.levelIndex;
-    const defaultRunLasers = state.appMode === 'single'
-      ? Math.max(0, Math.floor(state.laserCharges || 0))
-      : 0;
+    const defaultRunObj = state.appMode === 'single'
+      ? sanitizeRunLasers(state.runLasers)
+      : { t1: 0, t2: 0, t3: 0 };
     const defaultStoredLasers = Math.max(0, Math.floor(state.storedLasers || 0));
     const defaultKillProg = Math.max(0, Math.floor(state.laserKillProgress || 0)) % 2;
     const defaultScore = Math.max(0, Math.floor(state.score || 0));
-    const defaultBombs = Math.max(0, Math.floor(state.bombCount || 0));
+    const defaultNormalBombs = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0));
+    const defaultRemoteBombs = Math.max(0, Math.floor(state.remoteBombs || 0));
     const lvlIdx = Number.isInteger(o.levelIndex)
       ? Math.max(0, o.levelIndex)
       : defaultLvl;
     const storedLasers = Number.isFinite(o.storedLasers)
       ? Math.max(0, Math.floor(o.storedLasers))
       : defaultStoredLasers;
-    const runLasers = Number.isFinite(o.laserCharges)
+    const runObj = (o.runLasers && typeof o.runLasers === 'object')
+      ? sanitizeRunLasers(o.runLasers)
+      : defaultRunObj;
+    const runLasersTotal = Number.isFinite(o.laserCharges)
       ? Math.max(0, Math.floor(o.laserCharges))
-      : defaultRunLasers;
-    const maxSelectable = storedLasers + runLasers;
-    const rawSelected = Number.isFinite(o.selectedLasers)
-      ? Math.max(0, Math.floor(o.selectedLasers))
-      : Math.max(0, Math.floor(state.selectedLasers || 0));
-    const selectedLasers = clamp(rawSelected, 0, maxSelectable);
+      : getLaserTiersTotalCount(runObj);
+    const maxSelectable = storedLasers + getLaserTiersStashCost(runObj);
+    const rawTiers = (o.selectedLaserTiers && typeof o.selectedLaserTiers === 'object')
+      ? o.selectedLaserTiers
+      : state.selectedLaserTiers;
+    const selectedLaserTiers = normalizeLaserTiers(rawTiers, maxSelectable);
+    const selectedLasers = getLaserTiersTotalCount(selectedLaserTiers);
     const killProg = Number.isFinite(o.laserKillProgress)
       ? Math.max(0, Math.floor(o.laserKillProgress)) % 2
       : defaultKillProg;
     const score = Number.isFinite(o.score)
       ? Math.max(0, Math.floor(o.score))
       : defaultScore;
-    const bombCount = Number.isFinite(o.bombCount)
-      ? Math.max(0, Math.floor(o.bombCount))
-      : defaultBombs;
+    const normalBombs = Number.isFinite(o.normalBombs)
+      ? Math.max(0, Math.floor(o.normalBombs))
+      : (Number.isFinite(o.bombCount) ? Math.max(0, Math.floor(o.bombCount)) : defaultNormalBombs);
+    const remoteBombs = Number.isFinite(o.remoteBombs)
+      ? Math.max(0, Math.floor(o.remoteBombs))
+      : defaultRemoteBombs;
+    state.normalBombs = normalBombs;
+    state.bombCount = normalBombs;
+    state.remoteBombs = remoteBombs;
     const hasOverrideComp = Object.prototype.hasOwnProperty.call(o, 'spCompanionCount') &&
       o.spCompanionCount !== null &&
       o.spCompanionCount !== undefined &&
@@ -3488,15 +3707,19 @@
       : normalizeCompanionCount(state.spCompanionCount, 5);
     state.spCompanionCount = savedCompanionCount;
     const payload = {
-      version: 8,
+      version: 10,
       levelIndex: lvlIdx,
       highestLevel: Math.max(state.highestLevel, lvlIdx),
       storedLasers,
       selectedLasers,
-      laserCharges: runLasers,
+      selectedLaserTiers,
+      runLasers: runObj,
+      laserCharges: runLasersTotal,
       laserKillProgress: killProg,
       score,
-      bombCount,
+      bombCount: normalBombs,
+      normalBombs,
+      remoteBombs,
       spCompanionCount: savedCompanionCount,
       completedLevels: Array.from(state.completedLevels).sort((a, b) => a - b),
       muted: Boolean(Sound.muted),
@@ -3927,8 +4150,19 @@
   }
 
 
+  function getRunLaserCount(tier) {
+    const r = sanitizeRunLasers(state.runLasers);
+    state.runLasers = r;
+    if (tier === 1 || tier === 2 || tier === 3) {
+      return r['t' + tier];
+    }
+    return r.t1 + r.t2 + r.t3;
+  }
+
   function getActiveLaserCharges() {
-    return state.laserCharges;
+    const total = getRunLaserCount();
+    state.laserCharges = total;
+    return total;
   }
 
   function getActiveLaserKillProgress() {
@@ -4025,29 +4259,24 @@
     if (homeCoinsValue) {
       homeCoinsValue.textContent = String(coins);
     }
+    if (spCompanionStepperVal) {
+      spCompanionStepperVal.textContent = String(count);
+    }
+    if (btnCompDec) btnCompDec.disabled = count <= 0;
+    if (btnCompInc) btnCompInc.disabled = count >= SP_MAX_COMPANIONS;
     if (spCompanionCountText) {
       const botLabel = count === 1 ? '1 Bot' : `${count} Bots`;
-      spCompanionCountText.textContent = count === 0 ? '0 Bots • Free' : `${botLabel} • ${totalCost} Coins`;
-    }
-    if (spCompanionGroup) {
-      spCompanionGroup.querySelectorAll('.sp-comp-pill').forEach((pill) => {
-        const val = parseInt(pill.getAttribute('data-bots'), 10);
-        const isActive = val === count;
-        const overBudget = val * COMPANION_COST > coins;
-        pill.classList.toggle('active', isActive);
-        pill.classList.toggle('over-budget', overBudget);
-        pill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      });
+      spCompanionCountText.textContent = count === 0 ? '0 Bots \u2022 Free' : `${botLabel} \u2022 ${totalCost.toLocaleString()}`;
     }
     if (spCompanionCostNote) {
       if (count === 0) {
-        spCompanionCostNote.textContent = 'Solo infiltration (0 cost) • +250 Coins per enemy kill';
+        spCompanionCostNote.textContent = '0 companions selected (Solo)';
         spCompanionCostNote.classList.remove('warn');
       } else if (coins >= totalCost) {
-        spCompanionCostNote.textContent = `Costs ${totalCost} Coins (-250/bot) • ${dep.remaining} Coins left after deploy`;
+        spCompanionCostNote.textContent = `${totalCost.toLocaleString()} Coins on deploy (250/bot)`;
         spCompanionCostNote.classList.remove('warn');
       } else {
-        spCompanionCostNote.textContent = `Need ${totalCost} Coins (have ${coins}) — deploys ${dep.deployed}/${count} affordable ${dep.deployed === 1 ? 'bot' : 'bots'}`;
+        spCompanionCostNote.textContent = `Need ${totalCost.toLocaleString()} Coins \u2022 deploys ${dep.deployed}/${count}`;
         spCompanionCostNote.classList.add('warn');
       }
     }
@@ -4064,10 +4293,15 @@
     clearInputState();
     state.laserMode = false;
     state.laserDraft = null;
+    state.bombMode = false;
+    state.bombDraft = null;
+    state.remoteMode = false;
+    state.remoteDraft = null;
     hideAllOverlays();
     const stored = Math.max(0, Math.floor(state.storedLasers || 0));
     state.storedLasers = stored;
-    state.selectedLasers = clamp(Math.floor(state.selectedLasers || 0), 0, stored);
+    state.selectedLaserTiers = normalizeLaserTiers(state.selectedLaserTiers, stored);
+    state.selectedLasers = getLaserTiersTotalCount(state.selectedLaserTiers);
     const coins = getAvailableCoins();
     if (homeCoinsValue) homeCoinsValue.textContent = String(coins);
     if (homeProgressPill) {
@@ -4082,13 +4316,23 @@
   }
 
   function syncHomeFeatureUI() {
-    const bombs = Math.max(0, Math.floor(state.bombCount || 0));
+    const norm = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0));
+    const rem = Math.max(0, Math.floor(state.remoteBombs || 0));
+    state.normalBombs = norm;
+    state.bombCount = norm;
+    state.remoteBombs = rem;
+    const totalBombs = norm + rem;
     if (homeBomCountBadge) {
-      homeBomCountBadge.textContent = String(bombs);
-      homeBomCountBadge.classList.toggle('hidden-ui', bombs <= 0);
+      homeBomCountBadge.textContent = String(totalBombs);
+      homeBomCountBadge.classList.toggle('hidden-ui', totalBombs <= 0);
+    }
+    if (homeBomMeta) {
+      homeBomMeta.textContent = totalBombs > 0 ? `${norm}N \u2022 ${rem}R` : '25K / 35K';
     }
     const stored = Math.max(0, Math.floor(state.storedLasers || 0));
-    const selected = clamp(Math.floor(state.selectedLasers || 0), 0, stored);
+    state.storedLasers = stored;
+    state.selectedLaserTiers = normalizeLaserTiers(state.selectedLaserTiers, stored);
+    const selected = getLaserTiersTotalCount(state.selectedLaserTiers);
     state.selectedLasers = selected;
     if (homeLaserSelectedBadge) {
       homeLaserSelectedBadge.textContent = String(selected);
@@ -4101,46 +4345,78 @@
 
   function syncLaserLoadoutUI() {
     const stored = Math.max(0, Math.floor(state.storedLasers || 0));
-    const selected = clamp(Math.floor(state.selectedLasers || 0), 0, stored);
     state.storedLasers = stored;
-    state.selectedLasers = selected;
-    if (laserModalSelectedVal) laserModalSelectedVal.textContent = String(selected);
-    if (laserModalStoredVal) laserModalStoredVal.textContent = String(stored);
-    if (laserModalStepperVal) laserModalStepperVal.textContent = String(selected);
-    if (btnLaserDec) btnLaserDec.disabled = selected <= 0;
-    if (btnLaserInc) btnLaserInc.disabled = selected >= stored;
+    const tiers = normalizeLaserTiers(state.selectedLaserTiers, stored);
+    state.selectedLaserTiers = tiers;
+    const used = getLaserTiersStashCost(tiers);
+    const left = Math.max(0, stored - used);
+    const totalCount = getLaserTiersTotalCount(tiers);
+    state.selectedLasers = totalCount;
 
-    const halfVal = stored <= 0 ? 0 : (stored === 1 ? 1 : Math.floor(stored / 2));
-    if (btnLaserQuick0) {
-      btnLaserQuick0.disabled = false;
-      btnLaserQuick0.classList.toggle('active', selected === 0);
-    }
-    if (btnLaserQuickHalf) {
-      btnLaserQuickHalf.disabled = stored <= 0;
-      btnLaserQuickHalf.textContent = stored >= 2 ? `Half (${halfVal})` : 'Half';
-      btnLaserQuickHalf.classList.toggle('active', stored > 0 && selected === halfVal && selected !== 0 && selected !== stored);
-    }
-    if (btnLaserQuickMax) {
-      btnLaserQuickMax.disabled = stored <= 0;
-      btnLaserQuickMax.textContent = stored > 0 ? `Max (${stored})` : 'Max';
-      btnLaserQuickMax.classList.toggle('active', stored > 0 && selected === stored);
-    }
+    if (laserModalLeftVal) laserModalLeftVal.textContent = String(left);
+    if (laserModalStoredVal) laserModalStoredVal.textContent = String(stored);
+    if (laserTier1Val) laserTier1Val.textContent = String(tiers.t1);
+    if (laserTier2Val) laserTier2Val.textContent = String(tiers.t2);
+    if (laserTier3Val) laserTier3Val.textContent = String(tiers.t3);
+
+    if (btnLaserT1Dec) btnLaserT1Dec.disabled = tiers.t1 <= 0;
+    if (btnLaserT1Inc) btnLaserT1Inc.disabled = left < 1;
+    if (btnLaserT2Dec) btnLaserT2Dec.disabled = tiers.t2 <= 0;
+    if (btnLaserT2Inc) btnLaserT2Inc.disabled = left < 2;
+    if (btnLaserT3Dec) btnLaserT3Dec.disabled = tiers.t3 <= 0;
+    if (btnLaserT3Inc) btnLaserT3Inc.disabled = left < 3;
+
     if (laserModalNote) {
       laserModalNote.classList.remove('ok', 'warn');
       if (stored <= 0) {
-        laserModalNote.textContent = 'Stash is empty. Eliminate guards in missions to store lasers.';
-      } else if (selected === 0) {
-        laserModalNote.textContent = `0 lasers equipped. Your ${stored} stored ${stored === 1 ? 'laser stays' : 'lasers stay'} safely in stash.`;
+        laserModalNote.textContent = '0 in stash.';
+      } else if (totalCount <= 0) {
+        laserModalNote.textContent = `Used 0 \u2022 Left ${stored}`;
       } else {
         laserModalNote.classList.add('ok');
-        laserModalNote.textContent = `Bringing ${selected} of ${stored} stored ${stored === 1 ? 'laser' : 'lasers'} into the next run.`;
+        laserModalNote.textContent = `Used ${used} (${tiers.t1}/${tiers.t2}/${tiers.t3}) \u2022 Left ${left}`;
       }
     }
   }
 
-  function setSelectedLasers(nextCount) {
+  function adjustLaserTier(tier, delta) {
+    const tNum = tier === 3 ? 3 : tier === 2 ? 2 : 1;
+    const key = 't' + tNum;
+    const cost = LASER_TIER_COST[tNum];
     const stored = Math.max(0, Math.floor(state.storedLasers || 0));
-    state.selectedLasers = clamp(Math.floor(Number(nextCount) || 0), 0, stored);
+    state.storedLasers = stored;
+    const tiers = normalizeLaserTiers(state.selectedLaserTiers, stored);
+    const current = tiers[key];
+    const nextVal = Math.max(0, current + Math.trunc(delta));
+    if (delta > 0) {
+      const otherCost = getLaserTiersStashCost(tiers) - current * cost;
+      if (otherCost + nextVal * cost > stored) {
+        syncLaserLoadoutUI();
+        Sound.playHurt();
+        return false;
+      }
+    }
+    tiers[key] = nextVal;
+    state.selectedLaserTiers = tiers;
+    state.selectedLasers = getLaserTiersTotalCount(tiers);
+    syncLaserLoadoutUI();
+    syncHomeFeatureUI();
+    saveProgress();
+    return true;
+  }
+
+  function setSelectedLasers(nextTiersOrCount) {
+    const stored = Math.max(0, Math.floor(state.storedLasers || 0));
+    state.storedLasers = stored;
+    if (nextTiersOrCount && typeof nextTiersOrCount === 'object') {
+      state.selectedLaserTiers = normalizeLaserTiers(nextTiersOrCount, stored);
+    } else {
+      state.selectedLaserTiers = normalizeLaserTiers(
+        { t1: Math.max(0, Math.floor(Number(nextTiersOrCount) || 0)), t2: 0, t3: 0 },
+        stored
+      );
+    }
+    state.selectedLasers = getLaserTiersTotalCount(state.selectedLaserTiers);
     syncLaserLoadoutUI();
     syncHomeFeatureUI();
     saveProgress();
@@ -4160,24 +4436,24 @@
 
   function syncBombShopUI(feedbackMsg, feedbackType) {
     const coins = getAvailableCoins();
-    const bombs = Math.max(0, Math.floor(state.bombCount || 0));
-    if (bombShopOwnedVal) bombShopOwnedVal.textContent = String(bombs);
+    const norm = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0));
+    const rem = Math.max(0, Math.floor(state.remoteBombs || 0));
+    if (bombShopNormalOwnedVal) bombShopNormalOwnedVal.textContent = String(norm);
+    if (bombShopRemoteOwnedVal) bombShopRemoteOwnedVal.textContent = String(rem);
     if (bombShopCoinsVal) bombShopCoinsVal.textContent = coins.toLocaleString();
-    if (btnBuyBomb) {
-      const canAfford = coins >= BOMB_COST;
-      btnBuyBomb.classList.toggle('unaffordable', !canAfford);
-      btnBuyBomb.textContent = `Buy Bom \u2022 ${BOMB_COST.toLocaleString()} Coins`;
+    if (btnBuyNormalBomb) {
+      btnBuyNormalBomb.classList.toggle('unaffordable', coins < BOMB_COST);
+    }
+    if (btnBuyRemoteBomb) {
+      btnBuyRemoteBomb.classList.toggle('unaffordable', coins < REMOTE_BOMB_COST);
     }
     if (bombShopFeedback) {
       bombShopFeedback.classList.remove('ok', 'warn');
       if (feedbackMsg) {
         bombShopFeedback.textContent = feedbackMsg;
         if (feedbackType) bombShopFeedback.classList.add(feedbackType);
-      } else if (coins >= BOMB_COST) {
-        bombShopFeedback.textContent = `Ready to buy! Tap below to add 1 Bom (${BOMB_COST.toLocaleString()} Coins).`;
       } else {
-        const short = BOMB_COST - coins;
-        bombShopFeedback.textContent = `Need ${short.toLocaleString()} more Coins to buy a Bom.`;
+        bombShopFeedback.textContent = `Normal: ${norm} \u2022 Remote: ${rem}`;
       }
     }
   }
@@ -4194,33 +4470,48 @@
     showHomeScreen();
   }
 
-  function buyBomb() {
+  function buyBomb(bombType = 'normal') {
+    const isRemote = bombType === 'remote';
+    const cost = isRemote ? REMOTE_BOMB_COST : BOMB_COST;
+    const label = isRemote ? 'Remote Bomb' : 'Normal Bomb';
     const coins = getAvailableCoins();
-    if (coins < BOMB_COST) {
-      const short = BOMB_COST - coins;
-      syncBombShopUI(`Insufficient Coins! Need ${short.toLocaleString()} more Coins.`, 'warn');
+    if (coins < cost) {
+      const short = cost - coins;
+      syncBombShopUI(`Need ${short.toLocaleString()} more Coins for ${label}.`, 'warn');
       Sound.playHurt();
-      return;
+      return false;
     }
-    state.score = Math.max(0, coins - BOMB_COST);
+    state.score = Math.max(0, coins - cost);
     state.levelStartScore = state.score;
-    state.bombCount = Math.max(0, Math.floor(state.bombCount || 0)) + 1;
+    if (isRemote) {
+      state.remoteBombs = Math.max(0, Math.floor(state.remoteBombs || 0)) + 1;
+    } else {
+      const nextNorm = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0)) + 1;
+      state.normalBombs = nextNorm;
+      state.bombCount = nextNorm;
+    }
     Sound.playHeal();
     syncHomeFeatureUI();
     syncSpCompanionUI();
     updateHUD();
     saveProgress();
-    syncBombShopUI(`Purchased 1 Bom! (-${BOMB_COST.toLocaleString()} Coins)`, 'ok');
+    syncBombShopUI(`+1 ${label} (-${cost.toLocaleString()} Coins)`, 'ok');
+    return true;
   }
 
   function goHome() {
     cancelReviveCountdown();
-    if (state.appMode === 'single' && (state.laserCharges || 0) > 0) {
-      state.storedLasers = Math.max(0, Math.floor(state.storedLasers || 0)) + Math.floor(state.laserCharges);
+    if (state.appMode === 'single') {
+      const unspentRefund = getLaserTiersStashCost(state.runLasers);
+      if (unspentRefund > 0) {
+        state.storedLasers = Math.max(0, Math.floor(state.storedLasers || 0)) + unspentRefund;
+      }
+      state.runLasers = { t1: 0, t2: 0, t3: 0 };
       state.laserCharges = 0;
       state.levelStartLaserCharges = 0;
     }
-    state.selectedLasers = clamp(Math.floor(state.selectedLasers || 0), 0, Math.max(0, Math.floor(state.storedLasers || 0)));
+    state.selectedLaserTiers = normalizeLaserTiers(state.selectedLaserTiers, state.storedLasers);
+    state.selectedLasers = getLaserTiersTotalCount(state.selectedLaserTiers);
     if (state.status === 'win') {
       loadLevel(state.levelIndex + 1, { carryLasers: true, stayPaused: true });
     } else {
@@ -4274,25 +4565,31 @@
     state.playerLasers = [];
     if (opts.equipFromStash) {
       const stash = Math.max(0, Math.floor(state.storedLasers || 0));
-      const equip = clamp(Math.floor(state.selectedLasers || 0), 0, stash);
-      state.storedLasers = stash - equip;
-      state.laserCharges = equip;
-      state.levelStartLaserCharges = equip;
+      const equipTiers = normalizeLaserTiers(state.selectedLaserTiers, stash);
+      const stashUsed = getLaserTiersStashCost(equipTiers);
+      state.storedLasers = Math.max(0, stash - stashUsed);
+      state.runLasers = { ...equipTiers };
+      state.laserCharges = getLaserTiersTotalCount(equipTiers);
+      state.activeLaserTier = equipTiers.t1 > 0 ? 1 : (equipTiers.t2 > 0 ? 2 : (equipTiers.t3 > 0 ? 3 : 1));
+      state.levelStartLaserCharges = state.laserCharges;
       state.levelStartLaserKillProgress = Math.max(0, Math.floor(state.laserKillProgress || 0)) % 2;
       state.levelStartScore = Math.max(0, Math.floor(state.score || 0));
     } else if (opts.carryLasers) {
-      state.laserCharges = Math.max(0, Math.floor(state.laserCharges || 0));
+      state.runLasers = sanitizeRunLasers(state.runLasers);
+      state.laserCharges = getRunLaserCount();
       state.levelStartLaserCharges = state.laserCharges;
       state.levelStartLaserKillProgress = state.laserKillProgress;
       state.levelStartScore = state.score;
     } else if (opts.restartLevel) {
-      state.laserCharges = Math.max(0, Math.floor(state.laserCharges || 0));
+      state.runLasers = sanitizeRunLasers(state.runLasers);
+      state.laserCharges = getRunLaserCount();
       state.levelStartLaserCharges = state.laserCharges;
       state.laserKillProgress = Math.max(0, Math.floor(state.laserKillProgress || 0)) % 2;
       state.levelStartLaserKillProgress = state.laserKillProgress;
       state.score = Math.max(0, Math.floor(state.score || 0));
       state.levelStartScore = state.score;
     } else {
+      state.runLasers = { t1: 0, t2: 0, t3: 0 };
       state.laserCharges = PLAYER_STARTING_LASERS;
       state.levelStartLaserCharges = PLAYER_STARTING_LASERS;
       state.laserKillProgress = 0;
@@ -4304,7 +4601,10 @@
     state.laserDraft = null;
     state.bombMode = false;
     state.bombDraft = null;
+    state.remoteMode = false;
+    state.remoteDraft = null;
     state.bombs = [];
+    state.plantedRemoteBombs = [];
 
     const chosenCompanions = normalizeCompanionCount(state.spCompanionCount, 5);
     state.spCompanionCount = chosenCompanions;
@@ -4482,17 +4782,35 @@
   }
 
   function updateLaserButton() {
-    if (!btnFitLaser) return;
-    const charges = getActiveLaserCharges();
+    const run = sanitizeRunLasers(state.runLasers);
+    state.runLasers = run;
+    state.laserCharges = run.t1 + run.t2 + run.t3;
     const prog = getActiveLaserKillProgress();
     const stored = Math.max(0, Math.floor(state.storedLasers || 0));
-    hudLaserCount.textContent = String(charges);
-    btnFitLaser.classList.toggle('active', state.laserMode && charges > 0);
-    btnFitLaser.classList.toggle('empty', charges <= 0);
-    btnFitLaser.disabled = charges <= 0;
-    laserBtnLabel.textContent = state.laserMode && charges > 0 ? 'Aim Beam' : 'Fit Laser';
+
+    if (btnLaserT1) {
+      if (hudLaserT1Count) hudLaserT1Count.textContent = String(run.t1);
+      btnLaserT1.classList.toggle('active', state.laserMode && state.activeLaserTier === 1 && run.t1 > 0);
+      btnLaserT1.classList.toggle('empty', run.t1 <= 0);
+      btnLaserT1.classList.toggle('hidden-ui', run.t1 <= 0 && (run.t2 > 0 || run.t3 > 0));
+      btnLaserT1.disabled = run.t1 <= 0;
+    }
+    if (btnLaserT2) {
+      if (hudLaserT2Count) hudLaserT2Count.textContent = String(run.t2);
+      btnLaserT2.classList.toggle('active', state.laserMode && state.activeLaserTier === 2 && run.t2 > 0);
+      btnLaserT2.classList.toggle('empty', run.t2 <= 0);
+      btnLaserT2.classList.toggle('hidden-ui', run.t2 <= 0);
+      btnLaserT2.disabled = run.t2 <= 0;
+    }
+    if (btnLaserT3) {
+      if (hudLaserT3Count) hudLaserT3Count.textContent = String(run.t3);
+      btnLaserT3.classList.toggle('active', state.laserMode && state.activeLaserTier === 3 && run.t3 > 0);
+      btnLaserT3.classList.toggle('empty', run.t3 <= 0);
+      btnLaserT3.classList.toggle('hidden-ui', run.t3 <= 0);
+      btnLaserT3.disabled = run.t3 <= 0;
+    }
     if (hudLaserProgress) {
-      hudLaserProgress.textContent = `Stash: ${stored} \u2022 ${prog}/2`;
+      hudLaserProgress.textContent = `S:${stored}`;
     }
     if (laserBonusPill) {
       laserBonusPill.classList.toggle('has-progress', prog > 0);
@@ -4502,14 +4820,37 @@
   }
 
   function updateBombButton() {
-    if (!btnThrowBomb) return;
-    const bombs = Math.max(0, Math.floor(state.bombCount || 0));
-    if (hudBombCount) hudBombCount.textContent = String(bombs);
-    btnThrowBomb.classList.toggle('active', state.bombMode && bombs > 0);
-    btnThrowBomb.classList.toggle('empty', bombs <= 0);
-    btnThrowBomb.disabled = bombs <= 0;
-    if (bombBtnLabel) {
-      bombBtnLabel.textContent = state.bombMode && bombs > 0 ? 'Tap Target' : 'Throw Bomb';
+    const norm = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0));
+    const rem = Math.max(0, Math.floor(state.remoteBombs || 0));
+    const planted = Array.isArray(state.plantedRemoteBombs) ? state.plantedRemoteBombs.length : 0;
+    state.normalBombs = norm;
+    state.bombCount = norm;
+    state.remoteBombs = rem;
+
+    if (btnThrowBomb) {
+      if (hudBombCount) hudBombCount.textContent = String(norm);
+      btnThrowBomb.classList.toggle('active', state.bombMode && norm > 0);
+      btnThrowBomb.classList.toggle('empty', norm <= 0);
+      btnThrowBomb.disabled = norm <= 0;
+      if (bombBtnLabel) {
+        bombBtnLabel.textContent = state.bombMode && norm > 0 ? 'Aim' : 'Bomb';
+      }
+    }
+
+    if (btnRemoteBomb) {
+      if (hudRemoteBombCount) hudRemoteBombCount.textContent = String(rem);
+      btnRemoteBomb.classList.toggle('active', state.remoteMode && rem > 0);
+      btnRemoteBomb.classList.toggle('empty', rem <= 0);
+      btnRemoteBomb.disabled = rem <= 0;
+      if (remoteBombBtnLabel) {
+        remoteBombBtnLabel.textContent = state.remoteMode && rem > 0 ? 'Spot' : 'Rem';
+      }
+    }
+
+    if (btnDetonateRemote) {
+      if (hudPlantedRemoteCount) hudPlantedRemoteCount.textContent = String(planted);
+      btnDetonateRemote.classList.toggle('hidden-ui', planted <= 0);
+      btnDetonateRemote.disabled = planted <= 0;
     }
   }
 
@@ -4543,6 +4884,7 @@
     clearInputState();
     state.laserMode = false;
     state.bombMode = false;
+    state.remoteMode = false;
     updateHUD();
     hideAllOverlays();
     if (pauseSubtitle) {
@@ -4565,6 +4907,7 @@
     if (state.status === 'playing') state.status = 'paused';
     clearInputState();
     Sound.syncUI();
+    syncSpCompanionUI();
     hideAllOverlays();
     if (overlaySettings) overlaySettings.classList.add('visible');
   }
@@ -4752,20 +5095,40 @@
     }
   }
 
-  function toggleLaserMode(forceState) {
+  function toggleLaserMode(forceState, tier) {
     if (state.status !== 'playing' || state.appMode === 'home') return;
-    const charges = getActiveLaserCharges();
-    if (charges <= 0) {
+    const totalCharges = getActiveLaserCharges();
+    if (totalCharges <= 0) {
       state.laserMode = false;
       state.laserDraft = null;
       updateLaserButton();
       return;
     }
-    state.laserMode = typeof forceState === 'boolean' ? forceState : !state.laserMode;
+    let chosenTier = (tier === 1 || tier === 2 || tier === 3) ? tier : (state.activeLaserTier || 1);
+    if (getRunLaserCount(chosenTier) <= 0) {
+      if (tier === 1 || tier === 2 || tier === 3) {
+        state.laserMode = false;
+        state.laserDraft = null;
+        updateLaserButton();
+        return;
+      }
+      chosenTier = getRunLaserCount(3) > 0 ? 3 : (getRunLaserCount(2) > 0 ? 2 : 1);
+    }
+    if (typeof forceState === 'boolean') {
+      state.laserMode = forceState;
+      if (forceState) state.activeLaserTier = chosenTier;
+    } else if (state.laserMode && state.activeLaserTier === chosenTier) {
+      state.laserMode = false;
+    } else {
+      state.laserMode = true;
+      state.activeLaserTier = chosenTier;
+    }
     state.laserDraft = null;
     if (state.laserMode) {
       state.bombMode = false;
       state.bombDraft = null;
+      state.remoteMode = false;
+      state.remoteDraft = null;
       updateBombButton();
     }
     updateLaserButton();
@@ -4773,7 +5136,9 @@
 
   function toggleBombMode(forceState) {
     if (state.status !== 'playing' || state.appMode === 'home') return;
-    const bombs = Math.max(0, Math.floor(state.bombCount || 0));
+    const bombs = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0));
+    state.normalBombs = bombs;
+    state.bombCount = bombs;
     if (bombs <= 0) {
       state.bombMode = false;
       state.bombDraft = null;
@@ -4784,7 +5149,7 @@
       state.bombMode = forceState;
       state.bombDraft = null;
     } else if (state.bombMode) {
-      // Second tap on Throw Bomb quick-throws toward nearest threat or facing direction
+      // Second tap quick-throws Normal Bomb toward nearest threat or facing direction
       quickThrowBomb();
       return;
     } else {
@@ -4794,13 +5159,47 @@
     if (state.bombMode) {
       state.laserMode = false;
       state.laserDraft = null;
+      state.remoteMode = false;
+      state.remoteDraft = null;
+      updateLaserButton();
+    }
+    updateBombButton();
+  }
+
+  function toggleRemoteBombMode(forceState) {
+    if (state.status !== 'playing' || state.appMode === 'home') return;
+    const rem = Math.max(0, Math.floor(state.remoteBombs || 0));
+    state.remoteBombs = rem;
+    if (rem <= 0) {
+      state.remoteMode = false;
+      state.remoteDraft = null;
+      updateBombButton();
+      return;
+    }
+    if (typeof forceState === 'boolean') {
+      state.remoteMode = forceState;
+      state.remoteDraft = null;
+    } else if (state.remoteMode) {
+      // Second tap quick-plants Remote Bomb near player / nearest threat
+      quickPlantRemoteBomb();
+      return;
+    } else {
+      state.remoteMode = true;
+      state.remoteDraft = null;
+    }
+    if (state.remoteMode) {
+      state.laserMode = false;
+      state.laserDraft = null;
+      state.bombMode = false;
+      state.bombDraft = null;
       updateLaserButton();
     }
     updateBombButton();
   }
 
   function quickThrowBomb() {
-    if (state.status !== 'playing' || state.appMode === 'home' || state.bombCount <= 0) return;
+    const bombs = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0));
+    if (state.status !== 'playing' || state.appMode === 'home' || bombs <= 0) return;
     const p = state.player;
     if (!p) return;
     let bestTarget = null;
@@ -4822,9 +5221,20 @@
     }
   }
 
+  function quickPlantRemoteBomb() {
+    const rem = Math.max(0, Math.floor(state.remoteBombs || 0));
+    if (state.status !== 'playing' || state.appMode === 'home' || rem <= 0) return;
+    const p = state.player;
+    if (!p) return;
+    const tx = p.x + Math.cos(p.angle) * 64;
+    const ty = p.y + Math.sin(p.angle) * 64;
+    plantRemoteBombAt(tx, ty);
+  }
+
   function throwBombAt(wx, wy) {
     if (state.status !== 'playing' || state.appMode === 'home') return false;
-    if ((state.bombCount || 0) <= 0) return false;
+    const bombs = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0));
+    if (bombs <= 0) return false;
     const p = state.player;
     if (!p) return false;
     if (!state.hasInteracted) {
@@ -4842,11 +5252,14 @@
     const target = snapFreePoint(rawTx, rawTy, 12);
 
     p.angle = Math.atan2(target.y - p.y, target.x - p.x);
-    state.bombCount = Math.max(0, Math.floor(state.bombCount || 0) - 1);
+    state.normalBombs = bombs - 1;
+    state.bombCount = state.normalBombs;
     state.bombMode = false;
     state.bombDraft = null;
 
     state.bombs.push({
+      kind: 'normal',
+      radius: NORMAL_BOMB_RADIUS,
       startX: p.x + Math.cos(p.angle) * 12,
       startY: p.y + Math.sin(p.angle) * 12,
       targetX: target.x,
@@ -4867,9 +5280,79 @@
     return true;
   }
 
-  function deployPlayerLaser(ox, oy, angle) {
+  function plantRemoteBombAt(wx, wy) {
     if (state.status !== 'playing' || state.appMode === 'home') return null;
-    if (state.laserCharges <= 0) return null;
+    const rem = Math.max(0, Math.floor(state.remoteBombs || 0));
+    if (rem <= 0) return null;
+    const p = state.player;
+    if (!p) return null;
+    if (!state.hasInteracted) {
+      state.hasInteracted = true;
+      if (hintBar) hintBar.classList.add('hidden');
+    }
+
+    const dx = wx - p.x;
+    const dy = wy - p.y;
+    const rawD = Math.hypot(dx, dy);
+    const placeAng = rawD > 2 ? Math.atan2(dy, dx) : p.angle;
+    const clampedD = clamp(rawD, 16, REMOTE_PLACE_RANGE);
+    const target = snapFreePoint(
+      p.x + Math.cos(placeAng) * clampedD,
+      p.y + Math.sin(placeAng) * clampedD,
+      12
+    );
+
+    p.angle = Math.atan2(target.y - p.y, target.x - p.x);
+    state.remoteBombs = rem - 1;
+    state.remoteMode = false;
+    state.remoteDraft = null;
+
+    const planted = {
+      id: Date.now() + Math.random(),
+      x: target.x,
+      y: target.y,
+      radius: REMOTE_BOMB_RADIUS,
+      placedAt: state.time
+    };
+    state.plantedRemoteBombs.push(planted);
+    Sound.playLaserPlace();
+    spawnRipple(target.x, target.y, 'rgba(244, 63, 94, 0.85)', 36, { decay: 2.2, lineWidth: 2.2 });
+    state.popups.push({
+      x: target.x,
+      y: target.y - 22,
+      text: 'REMOTE PLANTED',
+      color: '#fb7185',
+      life: 0.9
+    });
+    updateHUD();
+    saveProgress();
+    return planted;
+  }
+
+  function detonateRemoteBombs() {
+    if (state.status !== 'playing' || state.appMode === 'home') return 0;
+    if (!state.plantedRemoteBombs || state.plantedRemoteBombs.length === 0) return 0;
+    const charges = state.plantedRemoteBombs.slice();
+    state.plantedRemoteBombs = [];
+    state.remoteMode = false;
+    state.remoteDraft = null;
+    for (let i = 0; i < charges.length; i++) {
+      const rb = charges[i];
+      detonateBlastAt(rb.x, rb.y, rb.radius || REMOTE_BOMB_RADIUS, true);
+    }
+    updateHUD();
+    return charges.length;
+  }
+
+  function deployPlayerLaser(ox, oy, angle, tierOverride) {
+    if (state.status !== 'playing' || state.appMode === 'home') return null;
+    const tier = (tierOverride === 1 || tierOverride === 2 || tierOverride === 3)
+      ? tierOverride
+      : (state.activeLaserTier || 1);
+    const key = 't' + tier;
+    const available = getRunLaserCount(tier);
+    if (available <= 0) return null;
+
     const anchor = snapFreePoint(ox, oy, 10);
     const hit = castRay(anchor.x, anchor.y, angle, PLAYER_LASER_RANGE, state.obstacles);
     if (dist(anchor.x, anchor.y, hit.x, hit.y) < 16) return null;
@@ -4880,19 +5363,23 @@
       x2: hit.x,
       y2: hit.y,
       angle,
+      tier,
       placedAt: state.time
     };
     state.playerLasers.push(beam);
-    state.laserCharges -= 1;
+    state.runLasers[key] = available - 1;
+    state.laserCharges = getRunLaserCount();
     state.laserMode = false;
     state.laserDraft = null;
     Sound.playLaserPlace();
-    spawnRipple(anchor.x, anchor.y, '#38f2ff', 36);
+    const beamCol = tier === 3 ? '#ff3b5c' : (tier === 2 ? '#d8b4fe' : '#38f2ff');
+    const popLabel = tier === 3 ? '3x INSTANT LASER' : (tier === 2 ? '2x LASER FITTED' : '1x LASER FITTED');
+    spawnRipple(anchor.x, anchor.y, beamCol, tier === 3 ? 44 : 36);
     state.popups.push({
       x: anchor.x,
       y: anchor.y - 24,
-      text: 'LASER FITTED',
-      color: '#38f2ff',
+      text: popLabel,
+      color: beamCol,
       life: 0.9
     });
     updateLaserButton();
@@ -4937,6 +5424,7 @@
     primaryPointerId = null;
     state.laserDraft = null;
     state.bombDraft = null;
+    state.remoteDraft = null;
   }
 
   function finishLaserDraftAt(clientX, clientY) {
@@ -4950,16 +5438,17 @@
         draft.dragged = true;
       }
     }
+    const tier = draft.tier || state.activeLaserTier || 1;
     const p = state.player;
     if (draft.dragged) {
       const anchor = snapFreePoint(draft.startX, draft.startY, 10);
       const angle = Math.atan2(draft.curY - anchor.y, draft.curX - anchor.x);
-      deployPlayerLaser(anchor.x, anchor.y, angle);
+      deployPlayerLaser(anchor.x, anchor.y, angle, tier);
     } else if (p) {
       const anchor = snapFreePoint(p.x, p.y, 10);
       const dTap = dist(anchor.x, anchor.y, draft.curX, draft.curY);
       const angle = dTap > 16 ? Math.atan2(draft.curY - anchor.y, draft.curX - anchor.x) : p.angle;
-      deployPlayerLaser(anchor.x, anchor.y, angle);
+      deployPlayerLaser(anchor.x, anchor.y, angle, tier);
     }
     state.laserDraft = null;
   }
@@ -4974,6 +5463,18 @@
     }
     state.bombDraft = null;
     throwBombAt(draft.curX, draft.curY);
+  }
+
+  function finishRemoteDraftAt(clientX, clientY) {
+    if (!state.remoteDraft || !state.remoteDraft.active) return;
+    const draft = state.remoteDraft;
+    if (typeof clientX === 'number' && typeof clientY === 'number') {
+      const pt = screenToWorld(clientX, clientY);
+      draft.curX = pt.wx;
+      draft.curY = pt.wy;
+    }
+    state.remoteDraft = null;
+    plantRemoteBombAt(draft.curX, draft.curY);
   }
 
   function handleCanvasDown(clientX, clientY) {
@@ -4991,7 +5492,20 @@
     lastDragOrderWorldY = pt.wy;
     lastCanvasMoveAt = now;
 
-    if (state.bombMode && (state.bombCount || 0) > 0) {
+    if (state.remoteMode && (state.remoteBombs || 0) > 0) {
+      if (!state.hasInteracted) {
+        state.hasInteracted = true;
+        hintBar.classList.add('hidden');
+      }
+      state.remoteDraft = {
+        active: true,
+        curX: pt.wx,
+        curY: pt.wy
+      };
+      return;
+    }
+
+    if (state.bombMode && (state.normalBombs || 0) > 0) {
       if (!state.hasInteracted) {
         state.hasInteracted = true;
         hintBar.classList.add('hidden');
@@ -5004,13 +5518,14 @@
       return;
     }
 
-    if (state.laserMode && getActiveLaserCharges() > 0) {
+    if (state.laserMode && getRunLaserCount(state.activeLaserTier) > 0) {
       if (!state.hasInteracted) {
         state.hasInteracted = true;
         hintBar.classList.add('hidden');
       }
       state.laserDraft = {
         active: true,
+        tier: state.activeLaserTier || 1,
         startX: pt.wx,
         startY: pt.wy,
         curX: pt.wx,
@@ -5030,6 +5545,12 @@
     state.pointer.screenY = pt.sy;
     state.pointer.worldX = pt.wx;
     state.pointer.worldY = pt.wy;
+
+    if (state.remoteDraft && state.remoteDraft.active) {
+      state.remoteDraft.curX = pt.wx;
+      state.remoteDraft.curY = pt.wy;
+      return;
+    }
 
     if (state.bombDraft && state.bombDraft.active) {
       state.bombDraft.curX = pt.wx;
@@ -5084,6 +5605,13 @@
     }
     if (activeCanvasPointers.size === 0 && activeTouchFallbackIds.size === 0) {
       state.pointer.active = false;
+    }
+    if (state.remoteDraft && state.remoteDraft.active && (wasPrimary || activeCanvasPointers.size === 0)) {
+      if (isCancel) {
+        state.remoteDraft = null;
+      } else {
+        finishRemoteDraftAt(ev && ev.clientX, ev && ev.clientY);
+      }
     }
     if (state.bombDraft && state.bombDraft.active && (wasPrimary || activeCanvasPointers.size === 0)) {
       if (isCancel) {
@@ -5202,6 +5730,9 @@
     if (activeCanvasPointers.size === 0 && activeTouchFallbackIds.size === 0) {
       state.pointer.active = false;
     }
+    if (removedFallback && state.remoteDraft && state.remoteDraft.active && changed && changed[0]) {
+      finishRemoteDraftAt(changed[0].clientX, changed[0].clientY);
+    }
     if (removedFallback && state.bombDraft && state.bombDraft.active && changed && changed[0]) {
       finishBombDraftAt(changed[0].clientX, changed[0].clientY);
     }
@@ -5225,6 +5756,7 @@
       if (removedFallback) {
         state.laserDraft = null;
         state.bombDraft = null;
+        state.remoteDraft = null;
       }
     }
   }, { passive: true });
@@ -5292,13 +5824,13 @@
   }
 
   [
-    btnPause, btnRestart, btnHome, btnLevelSelect, btnThrowBomb, btnFitLaser,
-    overlayHome, btnHomeBomCard, btnHomeLaserCard, spCompanionGroup, btnPlaySingle, btnHomeSettings,
-    overlaySettings, volumeSlider, btnToggleSound, btnTestSound, btnCloseSettings, btnCloseSettingsTop,
+    btnPause, btnRestart, btnHome, btnLevelSelect, btnDetonateRemote, btnThrowBomb, btnRemoteBomb, btnLaserT1, btnLaserT2, btnLaserT3,
+    overlayHome, btnHomeBomCard, btnHomeLaserCard, btnPlaySingle, btnHomeSettings,
+    overlaySettings, volumeSlider, btnToggleSound, btnCompDec, btnCompInc, btnCloseSettings, btnCloseSettingsTop,
     overlayPause, btnResumePause, btnPauseRestart, btnPauseSettings, btnPauseHome,
-    overlayBombShop, btnCloseBombShopTop, btnCloseBombShop, btnBuyBomb,
+    overlayBombShop, btnCloseBombShopTop, btnCloseBombShop, btnBuyNormalBomb, btnBuyRemoteBomb,
     overlayLaserLoadout, btnCloseLaserModalTop, btnCloseLaserModal,
-    btnLaserDec, btnLaserInc, btnLaserQuick0, btnLaserQuickHalf, btnLaserQuickMax,
+    btnLaserT1Dec, btnLaserT1Inc, btnLaserT2Dec, btnLaserT2Inc, btnLaserT3Dec, btnLaserT3Inc,
     btnRevive, btnNoThanks, btnReviveHome,
     btnNextLevel, btnReplayWin, btnWinHome,
     btnRetry, btnOpenLevelsFail, btnFailHome,
@@ -5306,18 +5838,21 @@
   ].forEach(isolateUiControl);
 
   // Home Screen & Navigation Actions
-  if (spCompanionGroup) {
-    spCompanionGroup.querySelectorAll('.sp-comp-pill').forEach((pill) => {
-      bindFastUiTap(pill, () => {
-        Sound.unlock();
-        const raw = parseInt(pill.getAttribute('data-bots'), 10);
-        const count = clamp(Number.isNaN(raw) ? 0 : raw, 0, SP_MAX_COMPANIONS);
-        state.spCompanionCount = count;
-        syncSpCompanionUI();
-        saveProgress({ spCompanionCount: count });
-      });
-    });
+  function setSpCompanionCount(nextCount) {
+    const count = normalizeCompanionCount(nextCount, 0);
+    state.spCompanionCount = count;
+    syncSpCompanionUI();
+    saveProgress({ spCompanionCount: count });
   }
+  bindFastUiTap(btnCompDec, () => {
+    Sound.unlock();
+    setSpCompanionCount((state.spCompanionCount || 0) - 1);
+  });
+  bindFastUiTap(btnCompInc, () => {
+    Sound.unlock();
+    setSpCompanionCount((state.spCompanionCount || 0) + 1);
+  });
+
   bindFastUiTap(btnHomeBomCard, () => {
     Sound.unlock();
     openBombShop();
@@ -5326,27 +5861,29 @@
     Sound.unlock();
     openLaserLoadout();
   });
-  bindFastUiTap(btnLaserDec, () => {
+  bindFastUiTap(btnLaserT1Dec, () => {
     Sound.unlock();
-    setSelectedLasers((state.selectedLasers || 0) - 1);
+    adjustLaserTier(1, -1);
   });
-  bindFastUiTap(btnLaserInc, () => {
+  bindFastUiTap(btnLaserT1Inc, () => {
     Sound.unlock();
-    setSelectedLasers((state.selectedLasers || 0) + 1);
+    adjustLaserTier(1, 1);
   });
-  bindFastUiTap(btnLaserQuick0, () => {
+  bindFastUiTap(btnLaserT2Dec, () => {
     Sound.unlock();
-    setSelectedLasers(0);
+    adjustLaserTier(2, -1);
   });
-  bindFastUiTap(btnLaserQuickHalf, () => {
+  bindFastUiTap(btnLaserT2Inc, () => {
     Sound.unlock();
-    const stored = Math.max(0, Math.floor(state.storedLasers || 0));
-    const halfVal = stored <= 0 ? 0 : (stored === 1 ? 1 : Math.floor(stored / 2));
-    setSelectedLasers(halfVal);
+    adjustLaserTier(2, 1);
   });
-  bindFastUiTap(btnLaserQuickMax, () => {
+  bindFastUiTap(btnLaserT3Dec, () => {
     Sound.unlock();
-    setSelectedLasers(state.storedLasers || 0);
+    adjustLaserTier(3, -1);
+  });
+  bindFastUiTap(btnLaserT3Inc, () => {
+    Sound.unlock();
+    adjustLaserTier(3, 1);
   });
   [btnCloseLaserModal, btnCloseLaserModalTop].forEach((b) => {
     bindFastUiTap(b, () => {
@@ -5354,9 +5891,13 @@
       closeLaserLoadout();
     });
   });
-  bindFastUiTap(btnBuyBomb, () => {
+  bindFastUiTap(btnBuyNormalBomb, () => {
     Sound.unlock();
-    buyBomb();
+    buyBomb('normal');
+  });
+  bindFastUiTap(btnBuyRemoteBomb, () => {
+    Sound.unlock();
+    buyBomb('remote');
   });
   [btnCloseBombShop, btnCloseBombShopTop].forEach((b) => {
     bindFastUiTap(b, () => {
@@ -5370,10 +5911,6 @@
   });
   bindFastUiTap(btnHomeSettings, () => {
     Sound.unlock();
-    if (testSoundStatus) {
-      testSoundStatus.textContent = 'Tap to verify audio';
-      testSoundStatus.classList.remove('ok', 'warn');
-    }
     openSettings('home');
   });
   [btnHome, btnReviveHome, btnWinHome, btnFailHome, btnLevelsHome, btnPauseHome].forEach((b) => {
@@ -5397,10 +5934,6 @@
   });
   bindFastUiTap(btnPauseSettings, () => {
     Sound.unlock();
-    if (testSoundStatus) {
-      testSoundStatus.textContent = 'Tap to verify audio';
-      testSoundStatus.classList.remove('ok', 'warn');
-    }
     openSettings('pause');
   });
 
@@ -5408,9 +5941,25 @@
     Sound.unlock();
     toggleBombMode();
   });
-  bindFastUiTap(btnFitLaser, () => {
+  bindFastUiTap(btnRemoteBomb, () => {
     Sound.unlock();
-    toggleLaserMode();
+    toggleRemoteBombMode();
+  });
+  bindFastUiTap(btnDetonateRemote, () => {
+    Sound.unlock();
+    detonateRemoteBombs();
+  });
+  bindFastUiTap(btnLaserT1, () => {
+    Sound.unlock();
+    toggleLaserMode(undefined, 1);
+  });
+  bindFastUiTap(btnLaserT2, () => {
+    Sound.unlock();
+    toggleLaserMode(undefined, 2);
+  });
+  bindFastUiTap(btnLaserT3, () => {
+    Sound.unlock();
+    toggleLaserMode(undefined, 3);
   });
 
   bindFastUiTap(btnCloseSettings, () => {
@@ -5426,18 +5975,6 @@
   bindFastUiTap(btnToggleSound, () => {
     Sound.unlock();
     Sound.toggleMute();
-    if (!Sound.muted && Sound.volume > 0) {
-      Sound.playTestTone();
-      if (testSoundStatus) {
-        testSoundStatus.textContent = 'Sound ON';
-        testSoundStatus.classList.add('ok');
-        testSoundStatus.classList.remove('warn');
-      }
-    } else if (testSoundStatus) {
-      testSoundStatus.textContent = 'Sound OFF';
-      testSoundStatus.classList.add('warn');
-      testSoundStatus.classList.remove('ok');
-    }
   });
 
   if (volumeSlider) {
@@ -5449,38 +5986,7 @@
         Sound.setVolume(raw / 100);
       }
     });
-    volumeSlider.addEventListener('change', (ev) => {
-      ev.stopPropagation();
-      Sound.unlock();
-      if (!Sound.muted && Sound.volume > 0) Sound.playTestTone();
-    });
   }
-
-  bindFastUiTap(btnTestSound, () => {
-    Sound.unlock();
-    if (Sound.muted) {
-      if (testSoundStatus) {
-        testSoundStatus.textContent = 'Sound is OFF — turn ON above';
-        testSoundStatus.classList.add('warn');
-        testSoundStatus.classList.remove('ok');
-      }
-      return;
-    }
-    if (Sound.volume <= 0.001) {
-      if (testSoundStatus) {
-        testSoundStatus.textContent = 'Volume is 0% — raise slider';
-        testSoundStatus.classList.add('warn');
-        testSoundStatus.classList.remove('ok');
-      }
-      return;
-    }
-    Sound.playTestTone();
-    if (testSoundStatus) {
-      testSoundStatus.textContent = 'Played chime \u2713';
-      testSoundStatus.classList.add('ok');
-      testSoundStatus.classList.remove('warn');
-    }
-  });
 
   bindFastUiTap(btnRestart, () => {
     Sound.unlock();
@@ -5599,6 +6105,13 @@
     } else if (e.key === 'b' || e.key === 'B') {
       Sound.unlock();
       toggleBombMode();
+    } else if (e.key === 'v' || e.key === 'V') {
+      Sound.unlock();
+      if ((state.remoteBombs || 0) > 0) toggleRemoteBombMode();
+      else if (state.plantedRemoteBombs && state.plantedRemoteBombs.length > 0) detonateRemoteBombs();
+    } else if (e.key === 'x' || e.key === 'X') {
+      Sound.unlock();
+      detonateRemoteBombs();
     } else if (e.key === 'p' || e.key === 'P') {
       if (state.appMode === 'single' && state.status === 'playing') {
         pauseGame();
@@ -5620,6 +6133,8 @@
         else if (state.status === 'fail') overlayFail.classList.add('visible');
         else if (state.status === 'win') overlayWin.classList.add('visible');
         else if (state.status === 'revive') overlayRevive.classList.add('visible');
+      } else if (state.remoteMode) {
+        toggleRemoteBombMode(false);
       } else if (state.bombMode) {
         toggleBombMode(false);
       } else if (state.laserMode) {
@@ -5724,6 +6239,7 @@
     clearInputState();
     state.laserMode = false;
     state.bombMode = false;
+    state.remoteMode = false;
     state.status = 'revive';
     state.reviveLeft = REVIVE_DURATION;
     lastReviveDisplaySec = -1;
@@ -5966,6 +6482,8 @@
     clearInputState();
     state.laserMode = false;
     state.bombMode = false;
+    state.remoteMode = false;
+    state.plantedRemoteBombs = [];
     updateHUD();
     state.status = 'win';
     Sound.playWin();
@@ -5986,7 +6504,9 @@
     clearInputState();
     state.laserMode = false;
     state.bombMode = false;
+    state.remoteMode = false;
     state.bombs = [];
+    state.plantedRemoteBombs = [];
     updateHUD();
     state.status = 'fail';
     overlayRevive.classList.remove('visible');
@@ -6348,37 +6868,50 @@
     if (state.playerLasers.length === 0) return;
 
     for (const l of state.playerLasers) {
+      const tier = l.tier || 1;
+      const isTier3Kill = tier === 3;
+      const dmg = tier === 2 ? PLAYER_LASER_DMG * 2 : PLAYER_LASER_DMG;
+      const hitPad = isTier3Kill ? 6 : (tier === 2 ? 5 : 4);
       for (const e of state.enemies) {
-        if (!e.alive || e.laserTick > 0) continue;
-        if (pointToSegmentDist(e.x, e.y, l.x1, l.y1, l.x2, l.y2) <= ENEMY_RADIUS + 4) {
+        if (!e.alive) continue;
+        if (!isTier3Kill && e.laserTick > 0) continue;
+        if (pointToSegmentDist(e.x, e.y, l.x1, l.y1, l.x2, l.y2) <= ENEMY_RADIUS + hitPad) {
           e.laserTick = 0.12;
           e.laserFlash = 0.18;
-          e.hp = Math.max(0, e.hp - PLAYER_LASER_DMG);
           Sound.playLaserZap();
 
-          for (let k = 0; k < 7; k++) {
+          const sparkPrimary = tier === 3 ? '#ff3b5c' : (tier === 2 ? '#c084fc' : '#38f2ff');
+          const sparkAccent = tier === 3 ? '#fde047' : (tier === 2 ? '#fbbf24' : '#34d399');
+          for (let k = 0; k < (isTier3Kill ? 12 : 7); k++) {
             const a = Math.random() * Math.PI * 2;
-            const spd = 80 + Math.random() * 170;
+            const spd = 80 + Math.random() * 190;
             state.particles.push({
               x: e.x,
               y: e.y,
               vx: Math.cos(a) * spd,
               vy: Math.sin(a) * spd,
-              r: 2 + Math.random() * 2,
-              color: k % 2 === 0 ? '#38f2ff' : '#34d399',
+              r: 2 + Math.random() * 2.4,
+              color: k % 2 === 0 ? sparkPrimary : sparkAccent,
               life: 0.9,
               decay: 3.4
             });
           }
 
+          if (isTier3Kill) {
+            e.hp = 0;
+            eliminateEnemy(e, l.angle, 'laser');
+            continue;
+          }
+
+          e.hp = Math.max(0, e.hp - dmg);
           if (e.hp <= 0) {
             eliminateEnemy(e, l.angle, 'laser');
           } else {
             state.popups.push({
               x: e.x,
               y: e.y - 26,
-              text: `-${PLAYER_LASER_DMG}`,
-              color: '#38f2ff',
+              text: `-${dmg}`,
+              color: sparkPrimary,
               life: 0.75
             });
             e.aiState = 'investigate';
@@ -6393,96 +6926,85 @@
     }
   }
 
-  function detonateBomb(b) {
+  function detonateBlastAt(bx, by, radius, isRemote = false) {
     Sound.playExplosion();
-    state.shake = Math.max(state.shake, 16);
+    state.shake = Math.max(state.shake, isRemote ? 19 : 16);
 
     // Scorch decals on warehouse floor
     state.decals.push({
-      x: b.x,
-      y: b.y,
-      r: 34,
-      alpha: 0.56,
+      x: bx,
+      y: by,
+      r: isRemote ? 44 : 34,
+      alpha: 0.58,
       kind: 'scorch'
     });
     for (let i = 0; i < 4; i++) {
       const sa = (i / 4) * Math.PI * 2 + Math.random() * 0.8;
-      const sd = 14 + Math.random() * 24;
+      const sd = (isRemote ? 18 : 14) + Math.random() * 26;
       state.decals.push({
-        x: b.x + Math.cos(sa) * sd,
-        y: b.y + Math.sin(sa) * sd,
+        x: bx + Math.cos(sa) * sd,
+        y: by + Math.sin(sa) * sd,
         r: 12 + Math.random() * 11,
         alpha: 0.34,
         kind: 'scorch'
       });
     }
 
-    // Shockwave ripples
-    spawnRipple(b.x, b.y, 'rgba(251, 146, 60, 0.94)', BOMB_BLAST_RADIUS, { decay: 2.1, lineWidth: 3.6 });
-    spawnRipple(b.x, b.y, 'rgba(254, 240, 138, 0.95)', BOMB_BLAST_RADIUS * 0.62, { decay: 2.8, lineWidth: 2.6 });
+    // Shockwave ripples matching exact lethal blast radius
+    const outerCol = isRemote ? 'rgba(244, 63, 94, 0.96)' : 'rgba(251, 146, 60, 0.94)';
+    const innerCol = isRemote ? 'rgba(253, 224, 71, 0.96)' : 'rgba(254, 240, 138, 0.95)';
+    spawnRipple(bx, by, outerCol, radius, { decay: 2.0, lineWidth: 3.8 });
+    spawnRipple(bx, by, innerCol, radius * 0.64, { decay: 2.7, lineWidth: 2.6 });
 
     // Explosion fireball, sparks, and smoke burst
-    for (let i = 0; i < 36; i++) {
-      const ang = (i / 36) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-      const spd = 85 + Math.random() * 340;
+    const countP = isRemote ? 46 : 36;
+    for (let i = 0; i < countP; i++) {
+      const ang = (i / countP) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const spd = (isRemote ? 110 : 85) + Math.random() * (isRemote ? 390 : 340);
       const tier = i % 3;
       const color = tier === 0
         ? (i % 6 === 0 ? '#ffffff' : '#fef08a')
-        : (tier === 1 ? '#fb923c' : (Math.random() < 0.6 ? '#ef4444' : '#64748b'));
+        : (tier === 1 ? (isRemote ? '#fb7185' : '#fb923c') : (Math.random() < 0.6 ? '#ef4444' : '#64748b'));
       state.particles.push({
-        x: b.x,
-        y: b.y,
+        x: bx,
+        y: by,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
         r: tier === 2 ? 4 + Math.random() * 5 : 2.2 + Math.random() * 3.2,
         color,
         life: 1.0,
-        decay: tier === 0 ? 3.2 : (tier === 1 ? 2.4 : 1.55)
+        decay: tier === 0 ? 3.1 : (tier === 1 ? 2.3 : 1.5)
       });
     }
 
-    // Alert guards across wide blast radius
-    emitNoise(b.x, b.y, 460, -1, { showSoundWave: true });
+    // Alert guards beyond blast perimeter
+    emitNoise(bx, by, isRemote ? 540 : 460, -1, { showSoundWave: true });
 
+    // Guaranteed immediate lethal elimination for EVERY enemy inside blast radius
     let caughtCount = 0;
     for (const e of state.enemies) {
       if (!e.alive) continue;
-      const d = dist(b.x, b.y, e.x, e.y);
-      if (d <= BOMB_BLAST_RADIUS) {
+      const d = dist(bx, by, e.x, e.y);
+      if (d <= radius) {
         caughtCount += 1;
-        const falloff = clamp(1 - (d / BOMB_BLAST_RADIUS) * 0.45, 0.55, 1);
-        const dmg = Math.round(BOMB_BLAST_DMG * falloff);
-        e.hp = Math.max(0, e.hp - dmg);
-        e.laserFlash = Math.max(e.laserFlash || 0, 0.22);
-        const blastAng = d > 1 ? Math.atan2(e.y - b.y, e.x - b.x) : Math.random() * Math.PI * 2;
-        if (e.hp <= 0) {
-          eliminateEnemy(e, blastAng, 'bomb');
-        } else {
-          state.popups.push({
-            x: e.x,
-            y: e.y - 26,
-            text: `-${dmg}`,
-            color: '#fb923c',
-            life: 0.85
-          });
-          e.aiState = 'investigate';
-          e.alertTimer = Math.max(e.alertTimer, 0.72);
-          e.investigateX = b.x;
-          e.investigateY = b.y;
-          e.investigateTimer = 4.6;
-          e.navCooldown = 0;
-          e.navPath = [];
-        }
+        e.hp = 0;
+        e.laserFlash = Math.max(e.laserFlash || 0, 0.24);
+        const blastAng = d > 1 ? Math.atan2(e.y - by, e.x - bx) : Math.random() * Math.PI * 2;
+        eliminateEnemy(e, blastAng, 'bomb');
       }
     }
 
     state.popups.push({
-      x: b.x,
-      y: b.y - 22,
-      text: caughtCount > 1 ? `BLAST x${caughtCount}!` : 'BOOM!',
-      color: '#fb923c',
-      life: 0.9
+      x: bx,
+      y: by - 22,
+      text: caughtCount > 1 ? `BLAST x${caughtCount}!` : (isRemote ? 'DETONATED!' : 'BOOM!'),
+      color: isRemote ? '#fb7185' : '#fb923c',
+      life: 0.95
     });
+  }
+
+  function detonateBomb(b) {
+    detonateBlastAt(b.x, b.y, b.radius || NORMAL_BOMB_RADIUS, false);
   }
 
   function updateBombs(dt) {
@@ -7762,59 +8284,79 @@
 
   function drawPlayerLasers() {
     for (const l of state.playerLasers) {
-      const pulse = 0.85 + Math.sin(state.time * 28 + l.x1) * 0.15;
+      const tier = l.tier || 1;
+      const pulse = 0.85 + Math.sin(state.time * (tier === 3 ? 38 : 28) + l.x1) * 0.15;
+      const auraCol = tier === 3
+        ? `rgba(255, 59, 92, ${0.36 * pulse})`
+        : (tier === 2 ? `rgba(192, 132, 252, ${0.32 * pulse})` : `rgba(56, 242, 255, ${0.26 * pulse})`);
+      const midCol = tier === 3
+        ? `rgba(255, 78, 108, ${0.95 * pulse})`
+        : (tier === 2 ? `rgba(251, 191, 36, ${0.9 * pulse})` : `rgba(52, 211, 153, ${0.85 * pulse})`);
+      const coreCol = tier === 3 ? '#ffffff' : (tier === 2 ? '#fef08a' : '#ecfeff');
+      const outerW = tier === 3 ? 16 : (tier === 2 ? 13 : 10);
+      const midW = tier === 3 ? 5.8 : (tier === 2 ? 4.6 : 3.6);
+      const coreW = tier === 3 ? 2.2 : (tier === 2 ? 1.8 : 1.4);
 
       ctx.save();
       ctx.lineCap = 'round';
-      ctx.strokeStyle = `rgba(56, 242, 255, ${0.26 * pulse})`;
-      ctx.lineWidth = 10;
+      ctx.strokeStyle = auraCol;
+      ctx.lineWidth = outerW;
       ctx.beginPath();
       ctx.moveTo(l.x1, l.y1);
       ctx.lineTo(l.x2, l.y2);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(52, 211, 153, ${0.85 * pulse})`;
-      ctx.lineWidth = 3.6;
+      ctx.strokeStyle = midCol;
+      ctx.lineWidth = midW;
       ctx.beginPath();
       ctx.moveTo(l.x1, l.y1);
       ctx.lineTo(l.x2, l.y2);
       ctx.stroke();
 
-      ctx.strokeStyle = '#ecfeff';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = coreCol;
+      ctx.lineWidth = coreW;
       ctx.beginPath();
       ctx.moveTo(l.x1, l.y1);
       ctx.lineTo(l.x2, l.y2);
       ctx.stroke();
 
       // Impact endpoint spark
-      ctx.fillStyle = '#38f2ff';
+      ctx.fillStyle = tier === 3 ? '#ff3b5c' : (tier === 2 ? '#e9d5ff' : '#38f2ff');
       ctx.beginPath();
-      ctx.arc(l.x2, l.y2, 3.6, 0, Math.PI * 2);
+      ctx.arc(l.x2, l.y2, tier === 3 ? 5 : 3.6, 0, Math.PI * 2);
       ctx.fill();
 
       // Compact emitter pod
       ctx.translate(l.x1, l.y1);
       ctx.rotate(l.angle);
-      ctx.fillStyle = '#111b27';
-      ctx.strokeStyle = '#38f2ff';
-      ctx.lineWidth = 1.8;
+      ctx.fillStyle = tier === 3 ? '#280a14' : (tier === 2 ? '#1c122b' : '#111b27');
+      ctx.strokeStyle = tier === 3 ? '#ff5c7a' : (tier === 2 ? '#d8b4fe' : '#38f2ff');
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.arc(0, 0, tier === 3 ? 9 : 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = tier === 3 ? '#ff3b5c' : (tier === 2 ? '#fbbf24' : '#34d399');
       ctx.fillRect(3, -2.2, 6, 4.4);
       ctx.restore();
     }
 
     // Placement mode indicator & live aim preview
-    const activeCharges = getActiveLaserCharges();
+    const activeTier = state.activeLaserTier || 1;
+    const activeCharges = getRunLaserCount(activeTier);
     if (state.laserMode && state.status === 'playing' && activeCharges > 0) {
       const p = state.player;
+      const aimStroke = activeTier === 3
+        ? 'rgba(255, 59, 92, 0.85)'
+        : (activeTier === 2 ? 'rgba(216, 180, 254, 0.85)' : 'rgba(52, 211, 153, 0.78)');
+      const ringStroke = activeTier === 3
+        ? `rgba(255, 59, 92, ${0.52 + 0.25 * Math.sin(state.time * 10)})`
+        : (activeTier === 2
+            ? `rgba(192, 132, 252, ${0.52 + 0.25 * Math.sin(state.time * 10)})`
+            : `rgba(52, 211, 153, ${0.48 + 0.25 * Math.sin(state.time * 10)})`);
       ctx.save();
-      ctx.strokeStyle = `rgba(52, 211, 153, ${0.48 + 0.25 * Math.sin(state.time * 10)})`;
+      ctx.strokeStyle = ringStroke;
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
@@ -7835,8 +8377,8 @@
         const hit = castRay(anchor.x, anchor.y, angle, PLAYER_LASER_RANGE, state.obstacles);
 
         ctx.save();
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = aimStroke;
+        ctx.lineWidth = activeTier === 3 ? 3.2 : 2.4;
         ctx.setLineDash([7, 5]);
         ctx.beginPath();
         ctx.moveTo(anchor.x, anchor.y);
@@ -7844,8 +8386,8 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = '#0f2430';
-        ctx.strokeStyle = '#34d399';
+        ctx.fillStyle = activeTier === 3 ? '#280a14' : '#0f2430';
+        ctx.strokeStyle = aimStroke;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(anchor.x, anchor.y, 8, 0, Math.PI * 2);
@@ -7857,10 +8399,58 @@
   }
 
   function drawBombsAndPreview() {
-    // Active thrown / ticking bombs
+    // Planted Remote Bombs (satchel charges waiting for player detonation)
+    if (state.plantedRemoteBombs && state.plantedRemoteBombs.length > 0) {
+      for (const rb of state.plantedRemoteBombs) {
+        const rad = rb.radius || REMOTE_BOMB_RADIUS;
+        const pulse = 0.55 + 0.45 * Math.sin(state.time * 8 + rb.x);
+        ctx.save();
+        ctx.fillStyle = `rgba(244, 63, 94, ${0.045 + 0.03 * pulse})`;
+        ctx.beginPath();
+        ctx.arc(rb.x, rb.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(244, 63, 94, ${0.26 + 0.28 * pulse})`;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([9, 7]);
+        ctx.beginPath();
+        ctx.arc(rb.x, rb.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.translate(rb.x, rb.y);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+        ctx.beginPath();
+        ctx.ellipse(0, 5, 11, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#181f2c';
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-9, -6, 18, 12, 3.5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(4, -6);
+        ctx.lineTo(4, -12);
+        ctx.stroke();
+
+        ctx.fillStyle = pulse > 0.6 ? '#ff3b5c' : '#fde047';
+        ctx.beginPath();
+        ctx.arc(-3, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Active thrown / ticking Normal Bombs
     if (state.bombs && state.bombs.length > 0) {
       for (const b of state.bombs) {
-        // Ground shadow
+        const rad = b.radius || NORMAL_BOMB_RADIUS;
         ctx.save();
         ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
         ctx.beginPath();
@@ -7876,39 +8466,36 @@
         ctx.fill();
         ctx.restore();
 
-        // Landed blast radius telegraph + shrinking fuse indicator
         if (b.landed) {
           const fuseFrac = clamp(1 - b.fuse / (b.maxFuse || BOMB_FUSE_DUR), 0, 1);
           const blink = 0.55 + 0.45 * Math.sin(state.time * (18 + fuseFrac * 36));
           ctx.save();
           ctx.fillStyle = `rgba(239, 68, 68, ${0.06 + 0.08 * fuseFrac})`;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, BOMB_BLAST_RADIUS, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, rad, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.strokeStyle = `rgba(251, 146, 60, ${0.32 + 0.45 * blink})`;
           ctx.lineWidth = 2;
           ctx.setLineDash([8, 6]);
           ctx.beginPath();
-          ctx.arc(b.x, b.y, BOMB_BLAST_RADIUS, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, rad, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
 
           ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
           ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, Math.max(10, BOMB_BLAST_RADIUS * (1 - fuseFrac)), 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, Math.max(10, rad * (1 - fuseFrac)), 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
 
-        // Bomb body elevated by flight arc height b.z
         const by = b.y - (b.z || 0);
         ctx.save();
         ctx.translate(b.x, by);
         if (!b.landed) ctx.rotate((b.flightProg || 0) * Math.PI * 2.2);
 
-        // Iron casing
         ctx.fillStyle = '#1e293b';
         ctx.strokeStyle = b.landed ? '#fb923c' : '#94a3b8';
         ctx.lineWidth = 1.8;
@@ -7917,13 +8504,11 @@
         ctx.fill();
         ctx.stroke();
 
-        // Metallic specular highlight
         ctx.fillStyle = 'rgba(226, 232, 240, 0.42)';
         ctx.beginPath();
         ctx.arc(-2.6, -2.6, 2.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Fuse collar & glowing tip
         ctx.fillStyle = '#94a3b8';
         ctx.fillRect(-2.4, -10.4, 4.8, 3.2);
         ctx.strokeStyle = '#d97706';
@@ -7942,8 +8527,8 @@
       }
     }
 
-    // Bomb aim preview when Bomb mode is armed
-    const bombs = Math.max(0, Math.floor(state.bombCount || 0));
+    // Normal Bomb aim preview
+    const bombs = Math.max(0, Math.floor(state.normalBombs ?? state.bombCount ?? 0));
     if (state.bombMode && state.status === 'playing' && bombs > 0 && state.player) {
       const p = state.player;
       ctx.save();
@@ -7975,7 +8560,6 @@
         );
 
         ctx.save();
-        // Parabolic throw trajectory
         const midX = (p.x + target.x) * 0.5;
         const midY = (p.y + target.y) * 0.5 - 38;
         ctx.strokeStyle = 'rgba(251, 146, 60, 0.86)';
@@ -7986,21 +8570,80 @@
         ctx.quadraticCurveTo(midX, midY, target.x, target.y);
         ctx.stroke();
 
-        // Blast radius preview ring
         ctx.fillStyle = 'rgba(251, 146, 60, 0.11)';
         ctx.beginPath();
-        ctx.arc(target.x, target.y, BOMB_BLAST_RADIUS, 0, Math.PI * 2);
+        ctx.arc(target.x, target.y, NORMAL_BOMB_RADIUS, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.strokeStyle = 'rgba(251, 146, 60, 0.78)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(target.x, target.y, BOMB_BLAST_RADIUS, 0, Math.PI * 2);
+        ctx.arc(target.x, target.y, NORMAL_BOMB_RADIUS, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Landing crosshair
         ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Remote Bomb placement aim preview
+    const remBombs = Math.max(0, Math.floor(state.remoteBombs || 0));
+    if (state.remoteMode && state.status === 'playing' && remBombs > 0 && state.player) {
+      const p = state.player;
+      ctx.save();
+      ctx.strokeStyle = `rgba(244, 63, 94, ${0.46 + 0.24 * Math.sin(state.time * 10)})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 30, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.22)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, REMOTE_PLACE_RANGE, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      const draft = state.remoteDraft;
+      if (draft && draft.active) {
+        const dx = draft.curX - p.x;
+        const dy = draft.curY - p.y;
+        const rawD = Math.hypot(dx, dy);
+        const placeAng = rawD > 2 ? Math.atan2(dy, dx) : p.angle;
+        const clampedD = clamp(rawD, 16, REMOTE_PLACE_RANGE);
+        const target = snapFreePoint(
+          p.x + Math.cos(placeAng) * clampedD,
+          p.y + Math.sin(placeAng) * clampedD,
+          12
+        );
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(target.x, target.y);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.1)';
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, REMOTE_BOMB_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, REMOTE_BOMB_RADIUS, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#fb7185';
         ctx.beginPath();
         ctx.arc(target.x, target.y, 4.5, 0, Math.PI * 2);
         ctx.fill();
@@ -8945,14 +9588,18 @@
     state.completedLevels = new Set(savedProgress.completedLevels);
     state.highestLevel = savedProgress.highestLevel || 0;
     state.storedLasers = Math.max(0, (savedProgress.storedLasers || 0) + (savedProgress.unspentRunLasers || 0));
-    state.selectedLasers = clamp(savedProgress.selectedLasers || 0, 0, state.storedLasers);
+    state.selectedLaserTiers = normalizeLaserTiers(savedProgress.selectedLaserTiers, state.storedLasers);
+    state.selectedLasers = getLaserTiersTotalCount(state.selectedLaserTiers);
+    state.runLasers = { t1: 0, t2: 0, t3: 0 };
     state.laserCharges = 0;
     state.levelStartLaserCharges = 0;
     state.laserKillProgress = savedProgress.laserKillProgress || 0;
     state.levelStartLaserKillProgress = state.laserKillProgress;
     state.score = savedProgress.score || 0;
     state.levelStartScore = state.score;
-    state.bombCount = savedProgress.bombCount || 0;
+    state.normalBombs = savedProgress.normalBombs ?? savedProgress.bombCount ?? 0;
+    state.bombCount = state.normalBombs;
+    state.remoteBombs = savedProgress.remoteBombs || 0;
     state.spCompanionCount = normalizeCompanionCount(savedProgress.spCompanionCount, 5);
     Sound.muted = Boolean(savedProgress.muted);
     Sound.volume = typeof savedProgress.volume === 'number' ? savedProgress.volume : 0.85;
@@ -8961,11 +9608,15 @@
   } else {
     state.storedLasers = 0;
     state.selectedLasers = 0;
+    state.selectedLaserTiers = { t1: 0, t2: 0, t3: 0 };
+    state.runLasers = { t1: 0, t2: 0, t3: 0 };
     state.laserCharges = 0;
     state.levelStartLaserCharges = 0;
     state.score = 0;
     state.levelStartScore = 0;
+    state.normalBombs = 0;
     state.bombCount = 0;
+    state.remoteBombs = 0;
     Sound.syncUI();
     loadLevel(0, { stayPaused: true });
   }
