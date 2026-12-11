@@ -1931,7 +1931,7 @@
       </div>
     </div>
 
-    <div class="hint-bar hidden-ui" id="hintBar">Tap destination or WASD to move &bull; Kill: +1 Stash Laser &bull; +250 Coins</div>
+    <div class="hint-bar hidden-ui" id="hintBar">Tap destination or WASD to move &bull; Kill: +1 Stash Laser &bull; +150 Coins</div>
 
     <!-- Single-Layer Full-Screen Home Page -->
     <div class="overlay home-overlay visible" id="overlayHome">
@@ -2304,7 +2304,7 @@
               </svg>
             </div>
             <div class="laser-tier-title">Tier 3</div>
-            <div class="laser-tier-cost">3 Stash</div>
+            <div class="laser-tier-cost">5 Stash</div>
             <div class="laser-mini-stepper">
               <button class="laser-mini-btn" id="btnLaserT3Dec" type="button" aria-label="Decrease Tier 3 Lasers">&minus;</button>
               <span class="laser-mini-val" id="laserTier3Val">0</span>
@@ -2382,8 +2382,13 @@
   const PLAYER_STARTING_LASERS = 0;
   const PLAYER_LASER_RANGE = 520;
   const PLAYER_LASER_DMG = 55;
-  const LASER_TIER_COST = { 1: 1, 2: 2, 3: 3 };
-  const SCORE_PER_KILL = 250;
+  const LASER_TIER_COST = { 1: 1, 2: 2, 3: 5 };
+  const SCORE_PER_KILL = 150;
+  const ENEMY_TRAP_WARNING_DUR = 2.0;
+  const ENEMY_TRAP_BASE_RADIUS = 104;
+  const ENEMY_TRAP_BASE_DMG = 460;
+  const VAULT_MIN_LEVEL_INDEX = 19;
+  const DEADLY_TRAP_MIN_LEVEL_INDEX = 50;
   const COMPANION_COST = 250;
   const SP_MAX_COMPANIONS = 8;
   const BOMB_COST = 25000;
@@ -3029,6 +3034,28 @@
         sub.start(t);
         sub.stop(t + 0.45);
       });
+    },
+
+    playTrapWarning(urgent = false) {
+      this.withReadyCtx((t) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = urgent ? 'square' : 'triangle';
+        if (urgent) {
+          osc.frequency.setValueAtTime(1480, t);
+          osc.frequency.exponentialRampToValueAtTime(980, t + 0.11);
+        } else {
+          osc.frequency.setValueAtTime(880, t);
+          osc.frequency.setValueAtTime(1320, t + 0.085);
+        }
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(urgent ? 0.34 : 0.38, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + (urgent ? 0.13 : 0.21));
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + (urgent ? 0.14 : 0.22));
+      });
     }
   };
 
@@ -3346,23 +3373,48 @@
 
     // Generate strong, smart, high-threat enemy patrol units
     const enemies = [];
-    const baseSpeed = 136 + Math.min(lvlIdx * 5, 58);
-    const baseFov = 84 + Math.min(lvlIdx * 1.4, 20);
-    const baseRange = 285 + Math.min(lvlIdx * 5, 65);
-    const baseDmg = 210 + Math.min(lvlIdx * 8, 120);
-    const enemyHp = 260 + Math.min(lvlIdx * 24, 240);
-    const waitTime = Math.max(0.09, 0.18 - lvlIdx * 0.006);
+    const baseSpeed = 136 + Math.min(lvlIdx * 5, 75) + (lvlIdx >= 25 ? Math.min((lvlIdx - 25) * 1.4, 34) : 0);
+    const baseFov = 84 + Math.min(lvlIdx * 1.4, 26);
+    const baseRange = 285 + Math.min(lvlIdx * 5, 85);
+    const baseDmg = 210 + Math.min(lvlIdx * 8, 180) + (lvlIdx >= 30 ? Math.min((lvlIdx - 30) * 4, 120) : 0);
+    const enemyHp = 260 + Math.min(lvlIdx * 24, 360) + (lvlIdx >= 25 ? Math.min((lvlIdx - 25) * 12, 320) : 0);
+    const waitTime = Math.max(0.06, 0.18 - lvlIdx * 0.006);
+    const maxLaserTrapUses = lvlIdx >= DEADLY_TRAP_MIN_LEVEL_INDEX ? 3 : (lvlIdx >= 15 ? 2 : 1);
+
+    // Starting from Level 20 onward (lvlIdx >= 19), enemies guard a high-value vault/stash zone
+    let vault = null;
+    if (lvlIdx >= VAULT_MIN_LEVEL_INDEX) {
+      const vxTarget = width * (0.28 + rng() * 0.44);
+      const vyTarget = topMarginH + 145 + rng() * 110;
+      const vSpot = snapGenFreePoint(vxTarget, vyTarget, 42, obstacles, width, height);
+      vault = {
+        x: Math.round(vSpot.x),
+        y: Math.round(vSpot.y),
+        radius: 96,
+        alertRadius: 235,
+        coins: 600 + (lvlIdx + 1) * 45,
+        stolen: false,
+        breached: false,
+        alarmTimer: 0
+      };
+    }
 
     const patrolMinY = WALL_MARGIN + 65;
     const patrolMaxY = height - spawnZoneH - 45;
     const ySpan = Math.max(200, patrolMaxY - patrolMinY);
+    const vaultGuardCount = vault ? Math.min(4, Math.max(2, Math.floor(enemyCount / 8))) : 0;
 
     for (let i = 0; i < enemyCount; i++) {
+      const isVaultGuard = Boolean(vault && i >= enemyCount - vaultGuardCount);
       const frac = enemyCount === 1 ? 0.5 : i / (enemyCount - 1);
       const bandY = patrolMaxY - frac * ySpan;
       const laneMode = (i + lvlIdx) % 3;
       let x1, x2;
-      if (laneMode === 0) {
+      if (isVaultGuard && vault) {
+        const ringOff = 78 + (i % 2) * 26;
+        x1 = clamp(vault.x - ringOff, WALL_MARGIN + 42, width - WALL_MARGIN - 42);
+        x2 = clamp(vault.x + ringOff, WALL_MARGIN + 42, width - WALL_MARGIN - 42);
+      } else if (laneMode === 0) {
         x1 = WALL_MARGIN + 52;
         x2 = width * 0.52;
       } else if (laneMode === 1) {
@@ -3373,8 +3425,12 @@
         x2 = width - WALL_MARGIN - 85;
       }
 
-      const yLow = clamp(bandY + 62 + (rng() - 0.5) * 28, patrolMinY + 70, patrolMaxY);
-      const yHigh = clamp(yLow - (115 + Math.floor(rng() * 55)), patrolMinY, yLow - 75);
+      const yLow = isVaultGuard && vault
+        ? clamp(vault.y + 68, patrolMinY + 50, patrolMaxY)
+        : clamp(bandY + 62 + (rng() - 0.5) * 28, patrolMinY + 70, patrolMaxY);
+      const yHigh = isVaultGuard && vault
+        ? clamp(vault.y - 68, patrolMinY, yLow - 60)
+        : clamp(yLow - (115 + Math.floor(rng() * 55)), patrolMinY, yLow - 75);
 
       const rawLoop = (i % 2 === 0)
         ? [{ x: x1, y: yLow }, { x: x2, y: yLow }, { x: x2, y: yHigh }, { x: x1, y: yHigh }]
@@ -3404,14 +3460,46 @@
       const startAngle = Math.atan2(waypoints[1].y - waypoints[0].y, waypoints[1].x - waypoints[0].x);
       enemies.push({
         waypoints,
-        speed: Math.round(baseSpeed + (i % 3) * 5 + (frac * 12)),
+        speed: Math.round(baseSpeed + (i % 3) * 5 + (frac * 12) + (isVaultGuard ? 10 : 0)),
         wait: waitTime,
-        fov: Math.round(baseFov + (i % 2) * 3),
+        fov: Math.round(baseFov + (i % 2) * 3 + (isVaultGuard ? 8 : 0)),
         range: Math.round(baseRange + (i % 3) * 6),
-        dmg: Math.round(baseDmg + frac * 24),
-        hp: enemyHp,
-        startAngle
+        dmg: Math.round(baseDmg + frac * 24 + (isVaultGuard ? 25 : 0)),
+        hp: enemyHp + (isVaultGuard ? 60 : 0),
+        startAngle,
+        guardsVault: isVaultGuard,
+        maxLaserTrapUses
       });
+    }
+
+    // After passing Level 50 (lvlIdx >= 50), evolve and escalate deadly arena laser trap patterns
+    const arenaTraps = [];
+    if (lvlIdx >= DEADLY_TRAP_MIN_LEVEL_INDEX) {
+      const trapCount = clamp(3 + Math.floor((lvlIdx - DEADLY_TRAP_MIN_LEVEL_INDEX) / 2), 3, 12);
+      const trapStyles = ['pulse', 'sweep', 'crossfire'];
+      const over50 = lvlIdx - DEADLY_TRAP_MIN_LEVEL_INDEX;
+      const cycleSpeed = Math.min(2.2, 1.0 + over50 * 0.04);
+      for (let tIdx = 0; tIdx < trapCount; tIdx++) {
+        const ty = patrolMinY + 60 + ((tIdx + 0.5) / trapCount) * Math.max(240, patrolMaxY - patrolMinY - 120);
+        const tx = WALL_MARGIN + 95 + rng() * Math.max(120, width - (WALL_MARGIN + 95) * 2);
+        const spot = snapGenFreePoint(tx, ty, 24, obstacles, width, height);
+        if (Math.hypot(spot.x - player.x, spot.y - player.y) < 280) continue;
+        const style = trapStyles[(tIdx + lvlIdx) % trapStyles.length];
+        arenaTraps.push({
+          x: Math.round(spot.x),
+          y: Math.round(spot.y),
+          angle: (rng() * Math.PI * 2),
+          baseAngle: (tIdx % 2 === 0 ? 0 : Math.PI * 0.5) + (rng() - 0.5) * 0.45,
+          sweepArc: style === 'sweep' ? (0.85 + Math.min(0.65, over50 * 0.02)) : 0,
+          range: 210 + Math.min(130, over50 * 4),
+          style,
+          phase: rng() * Math.PI * 2,
+          cycleSpeed,
+          triggerCooldown: 0,
+          dmg: 680 + Math.min(over50 * 18, 420),
+          blastRadius: Math.min(148, 114 + Math.floor(over50 * 1.1))
+        });
+      }
     }
 
     const medkitCount = clamp(Math.floor(enemyCount / 3), 2, 6);
@@ -3424,7 +3512,7 @@
       medkits.push({ x: Math.round(free.x), y: Math.round(free.y), heal: healAmount });
     }
 
-    return { name, code, width, height, player, obstacles, medkits, enemies };
+    return { name, code, width, height, player, obstacles, medkits, enemies, vault, arenaTraps };
   }
 
   // =========================================================================
@@ -3465,6 +3553,7 @@
     laserKillProgress: 0,
     levelStartLaserKillProgress: 0,
     score: 0,
+    levelPendingCoins: 0,
     levelStartScore: 0,
     levelStartAllyCount: 0,
     laserMode: false,
@@ -3478,6 +3567,10 @@
     remoteDraft: null,
     bombs: [],
     plantedRemoteBombs: [],
+    enemyLasers: [],
+    enemyTrapBombs: [],
+    vault: null,
+    arenaTraps: [],
     settingsReturnTo: null,
     medkits: [],
     bullets: [],
@@ -3535,7 +3628,7 @@
     const t1 = Math.max(0, Math.floor(t.t1 || 0));
     const t2 = Math.max(0, Math.floor(t.t2 || 0));
     const t3 = Math.max(0, Math.floor(t.t3 || 0));
-    return t1 + t2 * 2 + t3 * 3;
+    return t1 * LASER_TIER_COST[1] + t2 * LASER_TIER_COST[2] + t3 * LASER_TIER_COST[3];
   }
 
   function getLaserTiersTotalCount(tiers) {
@@ -3550,11 +3643,11 @@
     const src = rawTiers && typeof rawTiers === 'object' ? rawTiers : {};
     let rem = budget;
     const reqT3 = Number.isFinite(Number(src.t3)) ? Math.max(0, Math.floor(Number(src.t3))) : 0;
-    const t3 = Math.min(reqT3, Math.floor(rem / 3));
-    rem -= t3 * 3;
+    const t3 = Math.min(reqT3, Math.floor(rem / LASER_TIER_COST[3]));
+    rem -= t3 * LASER_TIER_COST[3];
     const reqT2 = Number.isFinite(Number(src.t2)) ? Math.max(0, Math.floor(Number(src.t2))) : 0;
-    const t2 = Math.min(reqT2, Math.floor(rem / 2));
-    rem -= t2 * 2;
+    const t2 = Math.min(reqT2, Math.floor(rem / LASER_TIER_COST[2]));
+    rem -= t2 * LASER_TIER_COST[2];
     const reqT1 = Number.isFinite(Number(src.t1)) ? Math.max(0, Math.floor(Number(src.t1))) : 0;
     const t1 = Math.min(reqT1, rem);
     return { t1, t2, t3 };
@@ -4213,7 +4306,7 @@
     if (btnRestart) btnRestart.classList.remove('hidden-ui');
     if (laserDock) laserDock.classList.toggle('hidden-ui', state.appMode !== 'single');
     if (hintBar) {
-      hintBar.textContent = 'Tap destination or WASD to move \u2022 Kill: +1 Stash Laser \u2022 +250 Coins';
+      hintBar.textContent = 'Tap destination or WASD to move \u2022 Kill: +1 Stash Laser \u2022 +150 Coins';
       hintBar.classList.toggle('hidden-ui', state.appMode !== 'single');
       hintBar.classList.toggle('hidden', state.hasInteracted);
     }
@@ -4360,11 +4453,11 @@
     if (laserTier3Val) laserTier3Val.textContent = String(tiers.t3);
 
     if (btnLaserT1Dec) btnLaserT1Dec.disabled = tiers.t1 <= 0;
-    if (btnLaserT1Inc) btnLaserT1Inc.disabled = left < 1;
+    if (btnLaserT1Inc) btnLaserT1Inc.disabled = left < LASER_TIER_COST[1];
     if (btnLaserT2Dec) btnLaserT2Dec.disabled = tiers.t2 <= 0;
-    if (btnLaserT2Inc) btnLaserT2Inc.disabled = left < 2;
+    if (btnLaserT2Inc) btnLaserT2Inc.disabled = left < LASER_TIER_COST[2];
     if (btnLaserT3Dec) btnLaserT3Dec.disabled = tiers.t3 <= 0;
-    if (btnLaserT3Inc) btnLaserT3Inc.disabled = left < 3;
+    if (btnLaserT3Inc) btnLaserT3Inc.disabled = left < LASER_TIER_COST[3];
 
     if (laserModalNote) {
       laserModalNote.classList.remove('ok', 'warn');
@@ -4501,6 +4594,9 @@
 
   function goHome() {
     cancelReviveCountdown();
+    state.levelPendingCoins = 0;
+    state.enemyLasers = [];
+    state.enemyTrapBombs = [];
     if (state.appMode === 'single') {
       const unspentRefund = getLaserTiersStashCost(state.runLasers);
       if (unspentRefund > 0) {
@@ -4563,6 +4659,11 @@
     clearInputState();
     state.keys.clear();
     state.playerLasers = [];
+    state.levelPendingCoins = 0;
+    state.enemyLasers = [];
+    state.enemyTrapBombs = [];
+    state.vault = lvl.vault ? { ...lvl.vault } : null;
+    state.arenaTraps = (lvl.arenaTraps || []).map(t => ({ ...t }));
     if (opts.equipFromStash) {
       const stash = Math.max(0, Math.floor(state.storedLasers || 0));
       const equipTiers = normalizeLaserTiers(state.selectedLaserTiers, stash);
@@ -4763,7 +4864,13 @@
         knockbackVx: 0,
         knockbackVy: 0,
         staggerTwist: 0,
-        deathAngle: 0
+        deathAngle: 0,
+        aiLevel: state.levelIndex,
+        guardsVault: Boolean(e.guardsVault),
+        laserTrapUsesLeft: e.maxLaserTrapUses || (state.levelIndex >= DEADLY_TRAP_MIN_LEVEL_INDEX ? 3 : (state.levelIndex >= 15 ? 2 : 1)),
+        maxLaserTrapUses: e.maxLaserTrapUses || (state.levelIndex >= DEADLY_TRAP_MIN_LEVEL_INDEX ? 3 : (state.levelIndex >= 15 ? 2 : 1)),
+        laserTrapCooldown: 2.2 + (idx % 3) * 0.85,
+        laserTrapStyle: state.levelIndex >= DEADLY_TRAP_MIN_LEVEL_INDEX ? ((idx + state.levelIndex) % 3) : 0
       };
     });
 
@@ -4860,7 +4967,11 @@
     hudLevelText.textContent = `LVL ${state.levelIndex + 1}`;
     hudTargets.textContent = `${killed}/${total}`;
     hudTargets.classList.toggle('cleared', killed === total);
-    if (hudScore) hudScore.textContent = String(Math.max(0, Math.floor(state.score || 0)));
+    if (hudScore) {
+      const banked = Math.max(0, Math.floor(state.score || 0));
+      const pending = Math.max(0, Math.floor(state.levelPendingCoins || 0));
+      hudScore.textContent = pending > 0 ? `${banked} (+${pending})` : String(banked);
+    }
     updateLaserButton();
     updateBombButton();
   }
@@ -6436,7 +6547,7 @@
       });
     }
 
-    state.score = (state.score || 0) + SCORE_PER_KILL;
+    state.levelPendingCoins = Math.max(0, Math.floor(state.levelPendingCoins || 0)) + SCORE_PER_KILL;
     state.allyEngageTimer = Math.max(state.allyEngageTimer || 0, 4.5);
 
     state.comboCount = state.comboTimer > 0 ? state.comboCount + 1 : 1;
@@ -6484,6 +6595,12 @@
     state.bombMode = false;
     state.remoteMode = false;
     state.plantedRemoteBombs = [];
+    state.enemyLasers = [];
+    state.enemyTrapBombs = [];
+    const earnedCoins = Math.max(0, Math.floor(state.levelPendingCoins || 0));
+    state.score = Math.max(0, Math.floor(state.score || 0)) + earnedCoins;
+    state.levelPendingCoins = 0;
+    state.levelStartScore = state.score;
     updateHUD();
     state.status = 'win';
     Sound.playWin();
@@ -6491,7 +6608,9 @@
     const lvlName = state.currentLevelName || `Sector ${state.levelIndex + 1}`;
     winTag.textContent = 'Sector Cleared';
     winTitle.textContent = `${lvlName} Clear`;
-    winSub.textContent = `Targets eliminated. Sector ${nextNum} has ${getEnemyCountForLevel(state.levelIndex + 1)} targets waiting.`;
+    winSub.textContent = earnedCoins > 0
+      ? `Banked +${earnedCoins.toLocaleString()} Coins. Sector ${nextNum} has ${getEnemyCountForLevel(state.levelIndex + 1)} targets.`
+      : `Targets eliminated. Sector ${nextNum} has ${getEnemyCountForLevel(state.levelIndex + 1)} targets waiting.`;
     winTime.textContent = state.elapsedLevel.toFixed(1) + 's';
     winHp.textContent = `${state.player.hp}`;
     if (winScore) winScore.textContent = String(state.score || 0);
@@ -6507,11 +6626,14 @@
     state.remoteMode = false;
     state.bombs = [];
     state.plantedRemoteBombs = [];
+    state.enemyLasers = [];
+    state.enemyTrapBombs = [];
+    state.levelPendingCoins = 0;
     updateHUD();
     state.status = 'fail';
     overlayRevive.classList.remove('visible');
     failTitle.textContent = 'Eliminated';
-    failSub.textContent = 'Use crates and containers for cover and grab medkits to stay alive.';
+    failSub.textContent = 'Unbanked level points were lost. Use cover and dodge trap blasts.';
     overlayFail.classList.add('visible');
   }
 
@@ -6609,8 +6731,10 @@
     updatePlayer(dt);
     updateAllies(dt);
     updateMedkits();
+    updateVault(dt);
     updatePlayerLasers(dt);
     updateBombs(dt);
+    updateEnemyLasersAndTraps(dt);
     updateEnemies(dt);
     updateBullets(dt);
     updateCamera(dt);
@@ -6854,6 +6978,212 @@
           color: '#34d399',
           life: 1.1
         });
+      }
+    }
+  }
+
+  function spawnEnemyTrapBomb(x, y, radius, dmg, delay = ENEMY_TRAP_WARNING_DUR, style = 'laser') {
+    const safePt = snapFreePoint(x, y, 8);
+    Sound.playTrapWarning(false);
+    spawnRipple(safePt.x, safePt.y, 'rgba(255, 59, 92, 0.94)', Math.min(radius, 92), { decay: 2.2, lineWidth: 2.8 });
+    state.popups.push({
+      x: safePt.x,
+      y: safePt.y - 34,
+      text: '! DODGE 2s !',
+      color: '#ff3b5c',
+      life: 1.35
+    });
+    state.enemyTrapBombs.push({
+      x: safePt.x,
+      y: safePt.y,
+      radius,
+      dmg,
+      timer: delay,
+      maxTimer: delay,
+      beep1Fired: false,
+      beep2Fired: false,
+      style
+    });
+  }
+
+  function updateVault(dt) {
+    const v = state.vault;
+    const p = state.player;
+    if (!v || !p || state.status !== 'playing') return;
+    if (v.alarmTimer > 0) v.alarmTimer = Math.max(0, v.alarmTimer - dt);
+
+    if (!v.stolen) {
+      let intruderX = null;
+      let intruderY = null;
+      if (dist(p.x, p.y, v.x, v.y) <= v.alertRadius) {
+        intruderX = p.x;
+        intruderY = p.y;
+      } else {
+        for (const al of (state.allies || [])) {
+          if (al.alive && dist(al.x, al.y, v.x, v.y) <= v.alertRadius) {
+            intruderX = al.x;
+            intruderY = al.y;
+            break;
+          }
+        }
+      }
+
+      if (intruderX !== null) {
+        const insideZone = dist(intruderX, intruderY, v.x, v.y) <= v.radius;
+        if (!v.breached && (insideZone || dist(intruderX, intruderY, v.x, v.y) <= v.alertRadius * 0.78)) {
+          v.breached = true;
+          v.alarmTimer = 3.5;
+          Sound.playAlert();
+          spawnRipple(v.x, v.y, 'rgba(251, 191, 36, 0.92)', v.radius, { decay: 1.5, lineWidth: 2.6 });
+          emitNoise(v.x, v.y, 440, -1, { showSoundWave: true });
+          state.popups.push({
+            x: v.x,
+            y: v.y - 36,
+            text: 'VAULT ALERT!',
+            color: '#fbbf24',
+            life: 1.25
+          });
+        }
+        // Vault guards & nearby units immediately converge defensively
+        for (const e of state.enemies) {
+          if (!e.alive) continue;
+          if (e.guardsVault || dist(e.x, e.y, v.x, v.y) <= 380) {
+            e.aiState = 'investigate';
+            e.searchActive = false;
+            e.investigateX = intruderX;
+            e.investigateY = intruderY;
+            e.investigateTimer = Math.max(e.investigateTimer || 0, 3.8);
+            e.alertTimer = Math.max(e.alertTimer, 0.65);
+            e.lastSeenX = intruderX;
+            e.lastSeenY = intruderY;
+            if (insideZone) e.engagedTimer = Math.max(e.engagedTimer || 0, 3.2);
+          }
+        }
+      }
+
+      // Player steals/secures the vault stash on contact (permanently banked only on level victory)
+      if (dist(p.x, p.y, v.x, v.y) <= PLAYER_RADIUS + 26) {
+        v.stolen = true;
+        v.breached = true;
+        v.alarmTimer = 4.5;
+        state.levelPendingCoins = Math.max(0, Math.floor(state.levelPendingCoins || 0)) + v.coins;
+        Sound.playHeal();
+        spawnRipple(v.x, v.y, 'rgba(251, 191, 36, 0.96)', 92, { decay: 1.7, lineWidth: 3.0 });
+        emitNoise(v.x, v.y, 520, -1, { showSoundWave: true });
+        state.popups.push({
+          x: v.x,
+          y: v.y - 38,
+          text: `+${v.coins} VAULT (WIN TO BANK)`,
+          color: '#fbbf24',
+          life: 1.7
+        });
+        for (const e of state.enemies) {
+          if (!e.alive) continue;
+          if (e.guardsVault || dist(e.x, e.y, v.x, v.y) <= 520) {
+            e.engagedTimer = Math.max(e.engagedTimer || 0, 6.0);
+            e.lastSeenX = p.x;
+            e.lastSeenY = p.y;
+            e.investigateX = p.x;
+            e.investigateY = p.y;
+            e.investigateTimer = 5.0;
+            e.alertTimer = 1.0;
+          }
+        }
+        updateHUD();
+      }
+    }
+  }
+
+  function getArenaTrapState(trap, timeSec) {
+    const tPhase = timeSec * (trap.cycleSpeed || 1) + (trap.phase || 0);
+    if (trap.style === 'sweep') {
+      const sweepAngle = (trap.baseAngle || 0) + Math.sin(tPhase * 1.15) * (trap.sweepArc || 0.95);
+      return { active: true, warning: false, angles: [sweepAngle] };
+    }
+    const cycle = (tPhase % 3.2 + 3.2) % 3.2;
+    const warning = cycle >= 1.35 && cycle < 2.05;
+    const active = cycle >= 2.05;
+    const angles = trap.style === 'crossfire'
+      ? [trap.baseAngle || 0, (trap.baseAngle || 0) + Math.PI * 0.5]
+      : [trap.baseAngle || 0];
+    return { active, warning, angles };
+  }
+
+  function updateEnemyLasersAndTraps(dt) {
+    const p = state.player;
+    if (state.enemyLasers && state.enemyLasers.length > 0) {
+      for (let i = state.enemyLasers.length - 1; i >= 0; i--) {
+        state.enemyLasers[i].life -= dt;
+        if (state.enemyLasers[i].life <= 0) state.enemyLasers.splice(i, 1);
+      }
+    }
+
+    // Level 51+ evolving security laser traps
+    if (state.arenaTraps && state.arenaTraps.length > 0 && p && state.status === 'playing') {
+      for (const tr of state.arenaTraps) {
+        if (tr.triggerCooldown > 0) tr.triggerCooldown = Math.max(0, tr.triggerCooldown - dt);
+        const ts = getArenaTrapState(tr, state.time);
+        if (!ts.active || tr.triggerCooldown > 0 || p.invuln > 0) continue;
+        for (const ang of ts.angles) {
+          const hit = castRay(tr.x, tr.y, ang, tr.range || 240, state.obstacles);
+          if (pointToSegmentDist(p.x, p.y, tr.x, tr.y, hit.x, hit.y) <= PLAYER_RADIUS + 6) {
+            tr.triggerCooldown = 2.9;
+            damagePlayer(85, 'arena_laser');
+            if (state.status === 'playing') {
+              spawnEnemyTrapBomb(p.x, p.y, tr.blastRadius || 124, tr.dmg || 680, ENEMY_TRAP_WARNING_DUR, 'deadly');
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    // 2.0-second delayed bomb blasts triggered by enemy laser hits
+    if (state.enemyTrapBombs && state.enemyTrapBombs.length > 0 && state.status === 'playing') {
+      for (let i = state.enemyTrapBombs.length - 1; i >= 0; i--) {
+        const tb = state.enemyTrapBombs[i];
+        tb.timer -= dt;
+        if (!tb.beep1Fired && tb.timer <= 1.0) {
+          tb.beep1Fired = true;
+          Sound.playTrapWarning(true);
+        }
+        if (!tb.beep2Fired && tb.timer <= 0.45) {
+          tb.beep2Fired = true;
+          Sound.playTrapWarning(true);
+        }
+        if (tb.timer <= 0) {
+          state.enemyTrapBombs.splice(i, 1);
+          Sound.playExplosion();
+          state.shake = Math.max(state.shake, 16);
+          state.decals.push({ x: tb.x, y: tb.y, r: 30, alpha: 0.52, kind: 'scorch' });
+          spawnRipple(tb.x, tb.y, 'rgba(255, 59, 92, 0.96)', tb.radius, { decay: 2.0, lineWidth: 3.6 });
+          spawnRipple(tb.x, tb.y, 'rgba(253, 224, 71, 0.94)', tb.radius * 0.62, { decay: 2.6, lineWidth: 2.4 });
+          for (let k = 0; k < 32; k++) {
+            const a = (k / 32) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+            const spd = 90 + Math.random() * 340;
+            state.particles.push({
+              x: tb.x,
+              y: tb.y,
+              vx: Math.cos(a) * spd,
+              vy: Math.sin(a) * spd,
+              r: k % 3 === 0 ? 3.5 : 2.2,
+              color: k % 3 === 0 ? '#fef08a' : (k % 3 === 1 ? '#ff3b5c' : '#fb923c'),
+              life: 1.0,
+              decay: 2.4
+            });
+          }
+          if (p && dist(p.x, p.y, tb.x, tb.y) <= tb.radius) {
+            damagePlayer(tb.dmg, 'trap_bomb');
+            if (state.status !== 'playing') return;
+          }
+          for (const al of (state.allies || [])) {
+            if (al.alive && dist(al.x, al.y, tb.x, tb.y) <= tb.radius) {
+              al.hp = Math.max(0, al.hp - tb.dmg * 0.65);
+              al.hurtFlash = 0.18;
+              if (al.hp <= 0) al.alive = false;
+            }
+          }
+        }
       }
     }
   }
@@ -7410,6 +7740,7 @@
       if (e.muzzleFlash > 0) e.muzzleFlash = Math.max(0, e.muzzleFlash - dt);
       if (e.recoilTimer > 0) e.recoilTimer = Math.max(0, e.recoilTimer - dt);
       if (e.fireCooldown > 0) e.fireCooldown = Math.max(0, e.fireCooldown - dt);
+      if (e.laserTrapCooldown > 0) e.laserTrapCooldown = Math.max(0, e.laserTrapCooldown - dt);
       if (e.navCooldown > 0) e.navCooldown = Math.max(0, e.navCooldown - dt);
       if (e.coverTimer > 0) e.coverTimer = Math.max(0, e.coverTimer - dt);
       if (e.peekTimer > 0) e.peekTimer = Math.max(0, e.peekTimer - dt);
@@ -7465,26 +7796,27 @@
         e.searchActive = false;
         const distT = dist(e.x, e.y, targetUnit.x, targetUnit.y);
         const angleToT = Math.atan2(targetUnit.y - e.y, targetUnit.x - e.x);
+        const smartLvl = clamp((e.aiLevel || 0) / 30, 0, 1.4);
 
         if (!e.alertedSoundPlayed) {
           e.alertedSoundPlayed = true;
           Sound.playAlert();
           emitNoise(targetUnit.x, targetUnit.y, 260, e.id, { showSoundWave: false });
         }
-        e.alertTimer = Math.min(1, e.alertTimer + dt * 4.4);
-        e.engagedTimer = 4.8;
+        e.alertTimer = Math.min(1, e.alertTimer + dt * (4.4 + smartLvl * 1.4));
+        e.engagedTimer = 4.8 + smartLvl * 1.1;
         e.lastSeenX = targetUnit.x;
         e.lastSeenY = targetUnit.y;
         e.investigateX = targetUnit.x;
         e.investigateY = targetUnit.y;
-        e.angle = lerpAngle(e.angle, angleToT, dt * 16);
+        e.angle = lerpAngle(e.angle, angleToT, dt * (16 + smartLvl * 3));
 
         if (e.alertTimer >= 0.55) {
           e.aiState = 'combat';
 
           // Cunning cover-seeking while reloading or damaged, then peek & flank
           if ((e.fireCooldown > 0.22 || e.hp <= e.maxHp * 0.68) && e.coverTimer <= 0 && e.peekTimer <= 0) {
-            const cov = findTacticalCoverNear(e, targetUnit.x, targetUnit.y, 170);
+            const cov = findTacticalCoverNear(e, targetUnit.x, targetUnit.y, 170 + smartLvl * 28);
             if (cov) {
               e.coverX = cov.x;
               e.coverY = cov.y;
@@ -7493,35 +7825,86 @@
             }
           }
 
+          const flankPolarity = (e.id % 2 === 0 ? 1 : -1) * e.strafeDir;
           if (e.coverTimer > 0 && typeof e.coverX === 'number') {
             followEnemyPath(e, e.coverX, e.coverY, e.speed * 1.22, dt);
           } else if (distT > 205) {
-            const flankA = angleToT + Math.PI * 0.34 * e.strafeDir;
+            const flankA = angleToT + Math.PI * (0.34 + smartLvl * 0.08) * flankPolarity;
             const rawFlankX = clamp(targetUnit.x - Math.cos(flankA) * 145, WALL_MARGIN + 22, state.worldW - WALL_MARGIN - 22);
             const rawFlankY = clamp(targetUnit.y - Math.sin(flankA) * 145, WALL_MARGIN + 22, state.worldH - WALL_MARGIN - 22);
             const flankPt = snapFreePoint(rawFlankX, rawFlankY, ENEMY_RADIUS + 4);
             followEnemyPath(e, flankPt.x, flankPt.y, e.speed * 1.2, dt);
           } else if (distT < 94) {
-            const awayX = e.x - Math.cos(angleToT) * 98 + Math.cos(angleToT + Math.PI * 0.5 * e.strafeDir) * 56;
-            const awayY = e.y - Math.sin(angleToT) * 98 + Math.sin(angleToT + Math.PI * 0.5 * e.strafeDir) * 56;
+            const awayX = e.x - Math.cos(angleToT) * 98 + Math.cos(angleToT + Math.PI * 0.5 * flankPolarity) * 56;
+            const awayY = e.y - Math.sin(angleToT) * 98 + Math.sin(angleToT + Math.PI * 0.5 * flankPolarity) * 56;
             moveEnemyToward(e, awayX, awayY, e.speed * 0.96, dt);
           } else {
-            const perpA = angleToT + (Math.PI * 0.5) * e.strafeDir;
+            const perpA = angleToT + (Math.PI * 0.5) * flankPolarity;
             const strafeX = e.x + Math.cos(perpA) * 80;
             const strafeY = e.y + Math.sin(perpA) * 80;
             const moved = moveEnemyToward(e, strafeX, strafeY, e.speed * 0.92, dt);
             if (moved < e.speed * dt * 0.2) e.strafeDir = -e.strafeDir;
           }
 
+          // Limited-use enemy laser trap attack: triggers 2.0-second warning + delayed bomb blast at hit spot
+          if (targetUnit === p && e.laserTrapUsesLeft > 0 && e.laserTrapCooldown <= 0 &&
+              distT <= e.range * 1.22 && hasLineOfSight(e.x, e.y, p.x, p.y, state.obstacles)) {
+            e.laserTrapUsesLeft -= 1;
+            e.laserTrapCooldown = Math.max(3.1, 5.8 - (e.aiLevel || 0) * 0.045);
+            e.fireCooldown = Math.max(e.fireCooldown, 0.45);
+            e.muzzleFlash = 0.14;
+            e.recoilTimer = 0.16;
+            const laserHit = castRay(e.x, e.y, angleToT, Math.min(460, e.range * 1.25), state.obstacles);
+            state.enemyLasers.push({
+              x1: e.x,
+              y1: e.y,
+              x2: laserHit.x,
+              y2: laserHit.y,
+              angle: angleToT,
+              life: 0.42,
+              maxLife: 0.42,
+              level: e.aiLevel || 0
+            });
+            Sound.playLaserZap();
+            if (pointToSegmentDist(p.x, p.y, e.x, e.y, laserHit.x, laserHit.y) <= PLAYER_RADIUS + 9 && p.invuln <= 0) {
+              const isDeadly50 = (e.aiLevel || 0) >= DEADLY_TRAP_MIN_LEVEL_INDEX;
+              const trapRad = isDeadly50
+                ? Math.min(156, ENEMY_TRAP_BASE_RADIUS + 28 + Math.floor((e.aiLevel - DEADLY_TRAP_MIN_LEVEL_INDEX) * 1.2))
+                : ENEMY_TRAP_BASE_RADIUS;
+              const trapDmg = isDeadly50
+                ? (720 + Math.min((e.aiLevel - DEADLY_TRAP_MIN_LEVEL_INDEX) * 18, 480))
+                : (ENEMY_TRAP_BASE_DMG + Math.min((e.aiLevel || 0) * 6, 220));
+              damagePlayer(45 + Math.min((e.aiLevel || 0) * 2, 75), 'enemy_laser');
+              if (state.status === 'playing') {
+                spawnEnemyTrapBomb(p.x, p.y, trapRad, trapDmg, ENEMY_TRAP_WARNING_DUR, isDeadly50 ? 'deadly' : 'laser');
+                if (isDeadly50 && e.laserTrapStyle === 1) {
+                  const leadX = p.x + Math.cos(p.angle) * 68;
+                  const leadY = p.y + Math.sin(p.angle) * 68;
+                  spawnEnemyTrapBomb(leadX, leadY, Math.round(trapRad * 0.85), Math.round(trapDmg * 0.85), 2.55, 'deadly');
+                }
+              }
+            }
+          }
+
           if (e.fireCooldown <= 0) {
-            e.aimCharge = Math.min(1, e.aimCharge + dt / 0.27);
+            const aimRamp = Math.max(0.17, 0.27 - smartLvl * 0.05);
+            e.aimCharge = Math.min(1, e.aimCharge + dt / aimRamp);
             if (e.aimCharge >= 1) {
               e.aimCharge = 0;
-              e.fireCooldown = 0.5;
+              e.fireCooldown = Math.max(0.32, 0.5 - smartLvl * 0.1);
               e.muzzleFlash = 0.095;
               e.recoilTimer = 0.14;
-              const spread = (Math.random() - 0.5) * 0.045;
-              const shotA = angleToT + spread;
+              // Predictive lead aiming on higher levels
+              let aimX = targetUnit.x;
+              let aimY = targetUnit.y;
+              if ((e.aiLevel || 0) >= 8 && targetUnit.mode && targetUnit.mode !== 'idle') {
+                const leadSec = clamp((distT / BULLET_SPEED) * 0.35 * smartLvl, 0, 0.22);
+                aimX += Math.cos(targetUnit.angle || 0) * MOVE_SPEED * 0.45 * leadSec;
+                aimY += Math.sin(targetUnit.angle || 0) * MOVE_SPEED * 0.45 * leadSec;
+              }
+              const aimBaseAngle = Math.atan2(aimY - e.y, aimX - e.x);
+              const spread = (Math.random() - 0.5) * Math.max(0.022, 0.045 - smartLvl * 0.015);
+              const shotA = aimBaseAngle + spread;
               state.bullets.push({
                 x: e.x + Math.cos(shotA) * 20,
                 y: e.y + Math.sin(shotA) * 20,
@@ -7630,15 +8013,23 @@
         e.alertTimer = Math.max(0, e.alertTimer - dt * 1.1);
         if (e.alertTimer === 0) e.alertedSoundPlayed = false;
 
-        // Active warehouse sweep/search AI checking corners & L-shape pockets when patrolling
+        // Active warehouse sweep/search AI checking corners & L-shape pockets when patrolling (vault guards stay near vault)
         if (e.speed > 0) {
           e.searchTimer = (e.searchTimer || 0) - dt;
           if (!e.searchActive && e.searchTimer <= 0) {
             for (let tries = 0; tries < 6; tries++) {
-              const rx = WALL_MARGIN + 36 + Math.random() * Math.max(80, state.worldW - (WALL_MARGIN + 36) * 2);
-              const ry = WALL_MARGIN + 36 + Math.random() * Math.max(80, state.worldH - (WALL_MARGIN + 36) * 2);
+              let rx, ry;
+              if (e.guardsVault && state.vault && !state.vault.stolen) {
+                const vAng = Math.random() * Math.PI * 2;
+                const vDist = 48 + Math.random() * 110;
+                rx = clamp(state.vault.x + Math.cos(vAng) * vDist, WALL_MARGIN + 36, state.worldW - WALL_MARGIN - 36);
+                ry = clamp(state.vault.y + Math.sin(vAng) * vDist, WALL_MARGIN + 36, state.worldH - WALL_MARGIN - 36);
+              } else {
+                rx = WALL_MARGIN + 36 + Math.random() * Math.max(80, state.worldW - (WALL_MARGIN + 36) * 2);
+                ry = WALL_MARGIN + 36 + Math.random() * Math.max(80, state.worldH - (WALL_MARGIN + 36) * 2);
+              }
               const cand = snapFreePoint(rx, ry, ENEMY_RADIUS + 8);
-              if (dist(e.x, e.y, cand.x, cand.y) >= 110) {
+              if (dist(e.x, e.y, cand.x, cand.y) >= 80) {
                 e.searchActive = true;
                 e.searchX = cand.x;
                 e.searchY = cand.y;
@@ -7902,8 +8293,9 @@
       if (e.alive) drawVisionCone(e);
     }
 
-    // 5. Medkit pickups
+    // 5. Medkit pickups & Level 20+ Guarded Vault Zone
     drawMedkits();
+    drawVaultAndTraps();
 
     // 6. Trajectory / dash indicator line & ripples
     drawTrajectoryAndRipples();
@@ -7911,8 +8303,9 @@
     // 7. Player-deployed laser traps & live placement preview
     drawPlayerLasers();
 
-    // 7b. Thrown bombs & bomb aiming preview
+    // 7b. Thrown bombs, remote charges, and 2-second warning trap blasts
     drawBombsAndPreview();
+    drawEnemyLasersAndTrapBombs();
 
     // 8. Depth-sorted 2.5D obstacles, enemies, bots, and player
     const drawables = [];
@@ -8150,6 +8543,264 @@
       ctx.fillRect(-2.5, -6.5, 5, 13);
       ctx.fillRect(-6.5, -2.5, 13, 5);
       ctx.restore();
+    }
+  }
+
+  function drawVaultAndTraps() {
+    const v = state.vault;
+    if (v) {
+      const pulse = 0.6 + 0.4 * Math.sin(state.time * (v.breached ? 12 : 4.5));
+      const zoneRadius = v.radius || 96;
+      const alertRadius = v.alertRadius || 235;
+      ctx.save();
+      if (!v.stolen) {
+        // Outer subtle sensor perimeter
+        ctx.strokeStyle = v.breached
+          ? `rgba(255, 59, 92, ${0.18 + 0.16 * pulse})`
+          : 'rgba(251, 191, 36, 0.14)';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([6, 10]);
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, alertRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Guarded vault zone
+        ctx.fillStyle = v.breached
+          ? `rgba(255, 59, 92, ${0.07 + 0.05 * pulse})`
+          : `rgba(251, 191, 36, ${0.06 + 0.03 * pulse})`;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, zoneRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = v.breached
+          ? `rgba(255, 59, 92, ${0.55 + 0.35 * pulse})`
+          : `rgba(251, 191, 36, ${0.46 + 0.25 * pulse})`;
+        ctx.lineWidth = 2.1;
+        ctx.setLineDash([9, 6]);
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, zoneRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, zoneRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Central armored vault chest
+      ctx.translate(v.x, v.y);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 22, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = v.stolen ? '#182230' : '#1e2432';
+      ctx.strokeStyle = v.stolen ? '#64748b' : (v.breached ? '#ff5c7a' : '#fbbf24');
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(-18, -14, 36, 28, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold bullion bars / empty frame
+      if (!v.stolen) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-11, -7, 22, 4.5);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-9, -1, 18, 4.5);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(-11, 5, 22, 4.5);
+      } else {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-10, -7, 20, 14);
+      }
+
+      // Status beacon + coin tag
+      ctx.fillStyle = v.stolen ? '#64748b' : (v.breached && pulse > 0.65 ? '#ff3b5c' : '#34d399');
+      ctx.beginPath();
+      ctx.arc(12, -10, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = v.stolen ? 'VAULT LOOTED' : (v.breached ? `ALARM! +${v.coins}` : `VAULT +${v.coins}`);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+      ctx.fillText(label, 1, -24);
+      ctx.fillStyle = v.stolen ? '#94a3b8' : (v.breached ? '#ff5c7a' : '#fde047');
+      ctx.fillText(label, 0, -25);
+      ctx.restore();
+    }
+
+    if (state.arenaTraps && state.arenaTraps.length > 0) {
+      for (const tr of state.arenaTraps) {
+        const ts = getArenaTrapState(tr, state.time);
+        ctx.save();
+        // Emitter turret pad
+        ctx.fillStyle = '#141926';
+        ctx.strokeStyle = ts.active
+          ? '#ff3b5c'
+          : (ts.warning ? '#fbbf24' : '#64748b');
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = ts.active ? '#ff3b5c' : (ts.warning ? '#fde047' : '#94a3b8');
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (ts.warning || ts.active) {
+          for (const ang of ts.angles) {
+            const hit = castRay(tr.x, tr.y, ang, tr.range || 240, state.obstacles);
+            if (ts.warning) {
+              ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+              ctx.lineWidth = 2;
+              ctx.setLineDash([7, 6]);
+              ctx.beginPath();
+              ctx.moveTo(tr.x, tr.y);
+              ctx.lineTo(hit.x, hit.y);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            } else {
+              const pulse = 0.8 + 0.2 * Math.sin(state.time * 32 + tr.x);
+              ctx.lineCap = 'round';
+              ctx.strokeStyle = tr.style === 'sweep'
+                ? `rgba(244, 63, 94, ${0.34 * pulse})`
+                : `rgba(255, 59, 92, ${0.36 * pulse})`;
+              ctx.lineWidth = 13;
+              ctx.beginPath();
+              ctx.moveTo(tr.x, tr.y);
+              ctx.lineTo(hit.x, hit.y);
+              ctx.stroke();
+
+              ctx.strokeStyle = tr.style === 'crossfire' ? '#fb7185' : '#ff3b5c';
+              ctx.lineWidth = 4.4;
+              ctx.beginPath();
+              ctx.moveTo(tr.x, tr.y);
+              ctx.lineTo(hit.x, hit.y);
+              ctx.stroke();
+
+              ctx.strokeStyle = '#fff1f2';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(tr.x, tr.y);
+              ctx.lineTo(hit.x, hit.y);
+              ctx.stroke();
+
+              ctx.fillStyle = '#fde047';
+              ctx.beginPath();
+              ctx.arc(hit.x, hit.y, 4.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawEnemyLasersAndTrapBombs() {
+    if (state.enemyLasers && state.enemyLasers.length > 0) {
+      for (const el of state.enemyLasers) {
+        const alpha = clamp((el.life || 0) / Math.max(0.01, el.maxLife || 0.42), 0, 1);
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = `rgba(255, 59, 92, ${0.38 * alpha})`;
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(el.x1, el.y1);
+        ctx.lineTo(el.x2, el.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(251, 146, 60, ${0.9 * alpha})`;
+        ctx.lineWidth = 4.4;
+        ctx.beginPath();
+        ctx.moveTo(el.x1, el.y1);
+        ctx.lineTo(el.x2, el.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * alpha})`;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(el.x1, el.y1);
+        ctx.lineTo(el.x2, el.y2);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(el.x2, el.y2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    if (state.enemyTrapBombs && state.enemyTrapBombs.length > 0) {
+      for (const tb of state.enemyTrapBombs) {
+        const maxT = Math.max(0.05, tb.maxTimer || ENEMY_TRAP_WARNING_DUR);
+        const remFrac = clamp((tb.timer || 0) / maxT, 0, 1);
+        const urgency = 1 - remFrac;
+        const blink = 0.52 + 0.48 * Math.sin(state.time * (14 + urgency * 30));
+        const rad = tb.radius || ENEMY_TRAP_BASE_RADIUS;
+        const isDeadly = tb.style === 'deadly';
+
+        ctx.save();
+        // Danger blast zone fill
+        ctx.fillStyle = isDeadly
+          ? `rgba(244, 63, 94, ${0.11 + 0.14 * urgency})`
+          : `rgba(255, 59, 92, ${0.09 + 0.12 * urgency})`;
+        ctx.beginPath();
+        ctx.arc(tb.x, tb.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer dashed blast perimeter
+        ctx.strokeStyle = `rgba(255, 59, 92, ${0.48 + 0.45 * blink})`;
+        ctx.lineWidth = isDeadly ? 2.8 : 2.3;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath();
+        ctx.arc(tb.x, tb.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Shrinking fuse ring toward detonation
+        ctx.strokeStyle = isDeadly ? 'rgba(253, 224, 71, 0.92)' : 'rgba(251, 146, 60, 0.88)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(tb.x, tb.y, Math.max(10, rad * remFrac), 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Center blinking beacon
+        ctx.fillStyle = '#1a0c14';
+        ctx.strokeStyle = blink > 0.6 ? '#fde047' : '#ff3b5c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tb.x, tb.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = blink > 0.55 ? '#ff3b5c' : '#fde047';
+        ctx.beginPath();
+        ctx.arc(tb.x, tb.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp countdown seconds text
+        const label = `${Math.max(0, tb.timer || 0).toFixed(1)}s`;
+        ctx.font = '900 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+        ctx.fillText(label, tb.x + 1, tb.y - 18);
+        ctx.fillStyle = urgency > 0.65 ? '#fde047' : '#ff5c7a';
+        ctx.fillText(label, tb.x, tb.y - 19);
+        ctx.restore();
+      }
     }
   }
 
