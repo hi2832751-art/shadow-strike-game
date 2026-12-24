@@ -85,10 +85,19 @@ jobs:
                   im.resize((s, s)).save(f"android-app/app/src/main/res/mipmap-{d}/ic_launcher.png")
           PYEOF
           else
-            B64_PNG="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-            for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-              echo "$B64_PNG" | base64 -d > "android-app/app/src/main/res/mipmap-${d}/ic_launcher.png"
-            done
+            sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+            if [ -n "$ICON_SRC" ] && command -v convert >/dev/null 2>&1; then
+              convert "$ICON_SRC" -resize 48x48! android-app/app/src/main/res/mipmap-mdpi/ic_launcher.png
+              convert "$ICON_SRC" -resize 72x72! android-app/app/src/main/res/mipmap-hdpi/ic_launcher.png
+              convert "$ICON_SRC" -resize 96x96! android-app/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+              convert "$ICON_SRC" -resize 144x144! android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+              convert "$ICON_SRC" -resize 192x192! android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            else
+              B64_PNG="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+              for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+                echo "$B64_PNG" | base64 -d > "android-app/app/src/main/res/mipmap-${d}/ic_launcher.png"
+              done
+            fi
           fi
 
           cat << 'EOF' > android-app/settings.gradle
@@ -129,8 +138,8 @@ jobs:
               applicationId "com.shadowstrike.game"
               minSdk 24
               targetSdk 34
-              versionCode 2
-              versionName "1.1.1"
+              versionCode 3
+              versionName "1.1.2"
             }
 
             buildTypes {
