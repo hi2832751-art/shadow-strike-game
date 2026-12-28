@@ -51,18 +51,29 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          chmod +x gradlew || true
-          GRADLE_CMD="./gradlew"
-          if [ ! -f "gradlew" ] && [ -f "android/gradlew" ]; then
-            chmod +x android/gradlew
-            GRADLE_CMD="./android/gradlew -p android"
-          fi
+          ROOT_DIR="$(pwd)"
+          STORE_FILE="$ROOT_DIR/android/app/release.jks"
+          GRADLEW_PATH=$(find "$ROOT_DIR" -maxdepth 3 -name "gradlew" -type f | head -n 1)
 
-          $GRADLE_CMD assembleRelease \
-            -Pandroid.injected.signing.store.file="$(pwd)/android/app/release.jks" \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          if [ -n "$GRADLEW_PATH" ]; then
+            chmod +x "$GRADLEW_PATH"
+            GRADLE_DIR=$(dirname "$GRADLEW_PATH")
+            (
+              cd "$GRADLE_DIR"
+              ./gradlew assembleRelease \
+                -Pandroid.injected.signing.store.file="$STORE_FILE" \
+                -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+                -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+                -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            )
+          else
+            echo "gradlew not found, trying system gradle..."
+            gradle assembleRelease \
+              -Pandroid.injected.signing.store.file="$STORE_FILE" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          fi
 
       - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
