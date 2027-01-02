@@ -4,7 +4,16 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'index.html'
+      - 'Logo.jpg'
+      - 'intro-video.mp4'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
+
+concurrency:
+  group: jitx-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-apk:
