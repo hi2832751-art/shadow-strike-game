@@ -1,22 +1,15 @@
-name: Build APK
+name: Build Jit X APK
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main ]
-    paths:
-      - 'index.html'
-      - 'Logo.jpg'
-      - 'intro-video.mp4'
-      - '.github/workflows/build-apk.yml'
-
-concurrency:
-  group: build-apk-${{ github.ref }}
-  cancel-in-progress: true
+    branches:
+      - main
+  workflow_dispatch:
 
 jobs:
-  build-android-apk:
+  build-apk:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,31 +18,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: 'temurin'
           java-version: '17'
 
-      - name: Verify Android SDK
-        run: |
-          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          ls -la "$SDK_DIR"
-          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" \
-            "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Prepare web assets for Capacitor
         run: |
-          if [ ! -f index.html ]; then
-            echo "Error: index.html not found in repository root."
-            exit 1
-          fi
-          rm -rf www
           mkdir -p www
           cp index.html www/
           [ -f Logo.jpg ] && cp Logo.jpg www/ || true
@@ -58,27 +38,17 @@ jobs:
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
-          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          cat <<'EOF' > capacitor.config.json
-          {
-            "appId": "com.aponjit.jitx",
-            "appName": "Jit X",
-            "webDir": "www"
-          }
-          EOF
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Jit X" "com.jitx.stealthassassin" --web-dir www
           npx cap add android
-          npx cap sync android
+          npx cap copy android
 
       - name: Build Debug APK
         working-directory: android
-        run: |
-          chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleDebug
 
-      - name: Upload APK Artifact
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: JitX-debug-apk
+          name: Jit-X-Debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
-          if-no-files-found: error
