@@ -2661,6 +2661,47 @@
   const MOVE_SPEED = 690;
   const DASH_BURST_SPEED = 1020;
   const STRIKE_DASH_SPEED = 1720;
+  // Level 50+ (0-based levelIndex >= 49) movement, turning & frame-time tuning constants
+  const MAX_FRAME_DT = 0.05;
+  const L50_SPEED_MIN_LEVEL_INDEX = 49;
+  const L50_PLAYER_SPEED_MULT = 1.28;
+  const L50_MOVE_SPEED_FLOOR = 880;
+  const L50_DASH_BURST_FLOOR = 1260;
+  const L50_STRIKE_DASH_FLOOR = 2020;
+  const L50_TURN_RATE = 52;
+  const L50_DASH_BURST_MOVE = 0.34;
+  const L50_DASH_BURST_TARGET = 0.38;
+  const L50_WP_REACH = 18;
+  const L50_SNAP_TURN_RAD = 1.05; // ~60° sharp reversal snaps facing immediately on 50+
+  const L50_POINTER_MOVE_MIN_MS = 32;
+  const L50_POINTER_MOVE_DIST = 14;
+  const L50_ENEMY_NAV_BUDGET_PER_FRAME = 4;
+
+  function getPlayerSpeedProfile(levelIndex = state.levelIndex) {
+    const isHighTier = (Number(levelIndex) || 0) >= L50_SPEED_MIN_LEVEL_INDEX;
+    if (!isHighTier) {
+      return {
+        moveSpeed: MOVE_SPEED,
+        dashBurstSpeed: DASH_BURST_SPEED,
+        strikeDashSpeed: STRIKE_DASH_SPEED,
+        turnRate: 36,
+        dashBurstMove: 0.24,
+        dashBurstTarget: 0.28,
+        wpReach: 16,
+        isHighTier: false
+      };
+    }
+    return {
+      moveSpeed: Math.max(MOVE_SPEED * L50_PLAYER_SPEED_MULT, L50_MOVE_SPEED_FLOOR),
+      dashBurstSpeed: Math.max(DASH_BURST_SPEED * L50_PLAYER_SPEED_MULT, L50_DASH_BURST_FLOOR),
+      strikeDashSpeed: Math.max(STRIKE_DASH_SPEED * L50_PLAYER_SPEED_MULT, L50_STRIKE_DASH_FLOOR),
+      turnRate: L50_TURN_RATE,
+      dashBurstMove: L50_DASH_BURST_MOVE,
+      dashBurstTarget: L50_DASH_BURST_TARGET,
+      wpReach: L50_WP_REACH,
+      isHighTier: true
+    };
+  }
   const STRIKE_RANGE = 56;
   const AUTO_TAKEDOWN_RANGE = 48;
   const MAX_DIRECT_LUNGE = 450;
@@ -4768,6 +4809,7 @@
     state.navNodes = nodes;
     state.navAdj = adj;
     state.enemyNavAdj = enemyAdj;
+    state.enemyNavSafe = enemySafe;
   }
 
   function computeNavPath(sx, sy, gx, gy, clearPad = NAV_CLEAR) {
@@ -4785,40 +4827,48 @@
     const nodes = state.navNodes;
     const n = nodes.length;
     const adjGraph = isEnemy ? state.enemyNavAdj : state.navAdj;
+    const enemyNavSafe = isEnemy ? state.enemyNavSafe : null;
     const START_ID = n;
     const GOAL_ID = n + 1;
     const total = n + 2;
 
     const startEdges = [];
-    const goalNeighbors = new Array(n).fill(false);
+    const goalNeighbors = new Uint8Array(n);
     const localEdgeRadius = 600;
+    const localEdgeRadiusSq = localEdgeRadius * localEdgeRadius;
     let foundGoalEdge = false;
 
     for (let i = 0; i < n; i++) {
+      if (enemyNavSafe && enemyNavSafe[i] !== 1) continue;
       const nd = nodes[i];
-      if (isEnemy && isPointInExpandedObstacles(nd.x, nd.y, ENEMY_NAV_CLEAR, obs)) continue;
-      if (Math.abs(nd.x - start.x) <= localEdgeRadius && Math.abs(nd.y - start.y) <= localEdgeRadius) {
-        const ds = dist(start.x, start.y, nd.x, nd.y);
-        if (ds <= localEdgeRadius && hasNavClear(start.x, start.y, nd.x, nd.y, obs, clearPad)) {
-          startEdges.push({ to: i, w: ds });
+      if (!enemyNavSafe && isEnemy && isPointInExpandedObstacles(nd.x, nd.y, ENEMY_NAV_CLEAR, obs)) continue;
+      const sdx = nd.x - start.x;
+      const sdy = nd.y - start.y;
+      if (Math.abs(sdx) <= localEdgeRadius && Math.abs(sdy) <= localEdgeRadius) {
+        const dsSq = sdx * sdx + sdy * sdy;
+        if (dsSq <= localEdgeRadiusSq && hasNavClear(start.x, start.y, nd.x, nd.y, obs, clearPad)) {
+          startEdges.push({ to: i, w: Math.sqrt(dsSq) });
         }
       }
-      if (Math.abs(nd.x - goal.x) <= localEdgeRadius && Math.abs(nd.y - goal.y) <= localEdgeRadius) {
-        if (dist(nd.x, nd.y, goal.x, goal.y) <= localEdgeRadius && hasNavClear(nd.x, nd.y, goal.x, goal.y, obs, clearPad)) {
-          goalNeighbors[i] = true;
+      const gdx = nd.x - goal.x;
+      const gdy = nd.y - goal.y;
+      if (Math.abs(gdx) <= localEdgeRadius && Math.abs(gdy) <= localEdgeRadius) {
+        if ((gdx * gdx + gdy * gdy) <= localEdgeRadiusSq && hasNavClear(nd.x, nd.y, goal.x, goal.y, obs, clearPad)) {
+          goalNeighbors[i] = 1;
           foundGoalEdge = true;
         }
       }
     }
     if (startEdges.length === 0 || !foundGoalEdge) {
       for (let i = 0; i < n; i++) {
+        if (enemyNavSafe && enemyNavSafe[i] !== 1) continue;
         const nd = nodes[i];
-        if (isEnemy && isPointInExpandedObstacles(nd.x, nd.y, ENEMY_NAV_CLEAR, obs)) continue;
+        if (!enemyNavSafe && isEnemy && isPointInExpandedObstacles(nd.x, nd.y, ENEMY_NAV_CLEAR, obs)) continue;
         if (startEdges.length === 0 && hasNavClear(start.x, start.y, nd.x, nd.y, obs, clearPad)) {
           startEdges.push({ to: i, w: dist(start.x, start.y, nd.x, nd.y) });
         }
         if (!foundGoalEdge && hasNavClear(nd.x, nd.y, goal.x, goal.y, obs, clearPad)) {
-          goalNeighbors[i] = true;
+          goalNeighbors[i] = 1;
         }
       }
     }
@@ -5964,6 +6014,18 @@
     }
 
     const p = state.player;
+    const prof = getPlayerSpeedProfile();
+    const snapFacing = (tx, ty) => {
+      if (!prof.isHighTier) return;
+      const ddx = tx - p.x;
+      const ddy = ty - p.y;
+      if (ddx * ddx + ddy * ddy > 4) {
+        const desiredAngle = Math.atan2(ddy, ddx);
+        if (Math.abs(normalizeAngle(desiredAngle - p.angle)) >= L50_SNAP_TURN_RAD) {
+          p.angle = desiredAngle;
+        }
+      }
+    };
     const tappedEnemy = findTappedEnemy(wx, wy);
 
     if (tappedEnemy) {
@@ -5977,6 +6039,7 @@
         p.targetX = tappedEnemy.x;
         p.targetY = tappedEnemy.y;
         p.path = [];
+        snapFacing(tappedEnemy.x, tappedEnemy.y);
         spawnRipple(tappedEnemy.x, tappedEnemy.y, '#ff3b5c', 40);
         if (playDashSound) Sound.playDash();
         return;
@@ -5988,7 +6051,9 @@
         p.path = route;
         p.targetX = finalPt.x;
         p.targetY = finalPt.y;
-        p.dashBurst = 0.28;
+        p.dashBurst = Math.max(p.dashBurst || 0, prof.dashBurstTarget);
+        snapFacing(route[0].x, route[0].y);
+        if (prof.isHighTier) p.gaitAmp = Math.max(p.gaitAmp || 0, 0.72);
         spawnRipple(tappedEnemy.x, tappedEnemy.y, '#ff3b5c', 32);
         if (playDashSound) Sound.playDash();
         return;
@@ -6002,7 +6067,9 @@
     p.path = route;
     p.targetX = finalPt.x;
     p.targetY = finalPt.y;
-    p.dashBurst = 0.24;
+    p.dashBurst = Math.max(p.dashBurst || 0, prof.dashBurstMove);
+    snapFacing(route[0].x, route[0].y);
+    if (prof.isHighTier) p.gaitAmp = Math.max(p.gaitAmp || 0, 0.72);
     if (playDashSound) {
       spawnRipple(finalPt.x, finalPt.y, '#38f2ff', 28);
       if (dist(p.x, p.y, finalPt.x, finalPt.y) > 55) Sound.playDash();
@@ -6488,8 +6555,10 @@
       const moveDelta = dist(pt.wx, pt.wy, lastDragOrderWorldX, lastDragOrderWorldY);
       const p = state.player;
       const inStrikeLock = Boolean(p && p.mode === 'strike' && p.targetEnemy && p.targetEnemy.alive);
-      const threshold = inStrikeLock ? 42 : 20;
-      if (now - lastCanvasMoveAt >= 55 && moveDelta >= threshold) {
+      const isHighTier = state.levelIndex >= L50_SPEED_MIN_LEVEL_INDEX;
+      const minMoveMs = isHighTier ? L50_POINTER_MOVE_MIN_MS : 55;
+      const threshold = inStrikeLock ? (isHighTier ? 32 : 42) : (isHighTier ? L50_POINTER_MOVE_DIST : 20);
+      if (now - lastCanvasMoveAt >= minMoveMs && moveDelta >= threshold) {
         lastCanvasMoveAt = now;
         lastDragOrderWorldX = pt.wx;
         lastDragOrderWorldY = pt.wy;
@@ -7350,7 +7419,9 @@
     enemy.knockbackVx = Math.cos(attackAngle) * kbSpeed;
     enemy.knockbackVy = Math.sin(attackAngle) * kbSpeed;
     enemy.staggerTwist = ((enemy.id % 2 === 0) ? 1 : -1) * 0.72;
-    state.hitstop = killSource === 'strike' ? 0.052 : 0.04;
+    state.hitstop = state.levelIndex >= L50_SPEED_MIN_LEVEL_INDEX
+      ? (killSource === 'strike' ? 0.028 : 0.022)
+      : (killSource === 'strike' ? 0.052 : 0.04);
     state.shake = killSource === 'strike' ? 10.5 : 8.5;
     const isLaserKill = killSource === 'laser_t1' || killSource === 'laser_t2' || killSource === 'laser_t3' || killSource === 'laser';
     const isBombKill = killSource === 'bomb' || killSource === 'remote_bomb';
@@ -7558,6 +7629,8 @@
   // =========================================================================
   function update(dt) {
     if (state.status === 'paused') return;
+    dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), MAX_FRAME_DT) : 0;
+    if (dt <= 0) return;
 
     state.time += dt;
 
@@ -7681,7 +7754,10 @@
   }
 
   function updatePlayer(dt) {
+    dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), MAX_FRAME_DT) : 0;
+    if (dt <= 0) return;
     const p = state.player;
+    const prof = getPlayerSpeedProfile();
     if (p.dashBurst > 0) p.dashBurst = Math.max(0, p.dashBurst - dt);
     if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
     if (p.hurtFlash > 0) p.hurtFlash = Math.max(0, p.hurtFlash - dt);
@@ -7712,7 +7788,7 @@
           p.path = route;
           p.targetX = finalPt.x;
           p.targetY = finalPt.y;
-          p.dashBurst = Math.max(p.dashBurst, 0.18);
+          p.dashBurst = Math.max(p.dashBurst, prof.isHighTier ? prof.dashBurstMove : 0.18);
         } else {
           p.targetX = p.targetEnemy.x;
           p.targetY = p.targetEnemy.y;
@@ -7732,7 +7808,7 @@
     // Follow corner-routed path smoothly when moving around obstacles
     if (p.mode === 'move') {
       while (p.path.length > 1 && (
-        dist(p.x, p.y, p.path[0].x, p.path[0].y) <= 16 ||
+        dist(p.x, p.y, p.path[0].x, p.path[0].y) <= prof.wpReach ||
         hasNavClear(p.x, p.y, p.path[1].x, p.path[1].y, state.obstacles, NAV_CLEAR)
       )) {
         p.path.shift();
@@ -7748,80 +7824,120 @@
 
     if (p.mode !== 'idle' && d > 2) {
       const targetAngle = Math.atan2(dy, dx);
-      p.angle = lerpAngle(p.angle, targetAngle, dt * 36);
+      if (prof.isHighTier && Math.abs(normalizeAngle(targetAngle - p.angle)) >= L50_SNAP_TURN_RAD) {
+        p.angle = targetAngle;
+      } else {
+        p.angle = lerpAngle(p.angle, targetAngle, 1 - Math.exp(-prof.turnRate * dt));
+      }
 
-      let speed = MOVE_SPEED;
-      if (p.mode === 'strike') speed = STRIKE_DASH_SPEED;
-      else if (p.dashBurst > 0) speed = DASH_BURST_SPEED;
+      let speed = prof.moveSpeed;
+      if (p.mode === 'strike') speed = prof.strikeDashSpeed;
+      else if (p.dashBurst > 0) speed = prof.dashBurstSpeed;
 
       const totalMove = Math.min(d, speed * dt);
-      const steps = Math.max(1, Math.ceil(totalMove / 4.5));
-      const stepDist = totalMove / steps;
-      const nx = dx / d;
-      const ny = dy / d;
       const startMoveX = p.x;
       const startMoveY = p.y;
 
-      for (let s = 0; s < steps; s++) {
-        const prevX = p.x;
-        const prevY = p.y;
-        p.x += nx * stepDist;
-        resolveCircleObstacles(p, PLAYER_RADIUS, state.obstacles);
-        p.y += ny * stepDist;
-        resolveCircleObstacles(p, PLAYER_RADIUS, state.obstacles);
-
-        // Tangential corner-slide fallback if grazing an obstacle edge
-        const moved = Math.hypot(p.x - prevX, p.y - prevY);
-        if (moved < stepDist * 0.28) {
-          const sx = p.x;
-          const sy = p.y;
-          const pA = { x: sx - ny * stepDist * 0.92, y: sy + nx * stepDist * 0.92 };
-          resolveCircleObstacles(pA, PLAYER_RADIUS, state.obstacles);
-          const pB = { x: sx + ny * stepDist * 0.92, y: sy - nx * stepDist * 0.92 };
-          resolveCircleObstacles(pB, PLAYER_RADIUS, state.obstacles);
-          const dA = dist(pA.x, pA.y, activeTargetX, activeTargetY);
-          const dB = dist(pB.x, pB.y, activeTargetX, activeTargetY);
-          if (dA < dB && Math.hypot(pA.x - sx, pA.y - sy) > 0.2) {
-            p.x = pA.x;
-            p.y = pA.y;
-          } else if (Math.hypot(pB.x - sx, pB.y - sy) > 0.2) {
-            p.x = pB.x;
-            p.y = pB.y;
-          } else if (p.mode === 'move') {
-            break;
-          }
+      // Pre-filter obstacles near the player's sweep envelope once per frame
+      const sweepPad = totalMove + PLAYER_RADIUS + 28;
+      const minOX = p.x - sweepPad;
+      const maxOX = p.x + sweepPad;
+      const minOY = p.y - sweepPad;
+      const maxOY = p.y + sweepPad;
+      const allObs = state.obstacles;
+      const nearbyObs = [];
+      for (let i = 0; i < allObs.length; i++) {
+        const r = allObs[i];
+        if (r.x <= maxOX && r.x + r.w >= minOX && r.y <= maxOY && r.y + r.h >= minOY) {
+          nearbyObs.push(r);
         }
       }
 
-      actualMoved = Math.hypot(p.x - startMoveX, p.y - startMoveY);
-      p.stridePhase = (p.stridePhase || 0) + actualMoved / 16.5;
-
-      if (p.mode === 'strike' || p.dashBurst > 0) {
-        if (state.afterimages.length === 0 || dist(p.x, p.y, state.afterimages[state.afterimages.length - 1].x, state.afterimages[state.afterimages.length - 1].y) > 16) {
-          state.afterimages.push({ x: p.x, y: p.y, angle: p.angle, life: 0.78 });
-        }
-      }
-
-      if (p.mode === 'move' && p.path.length > 1 && dist(p.x, p.y, p.path[0].x, p.path[0].y) <= 16) {
-        p.path.shift();
-      } else if (!kb && dist(p.x, p.y, p.targetX, p.targetY) <= 8 && p.mode === 'move' && !state.pointer.active) {
+      if (prof.isHighTier && p.mode === 'move' && p.path.length <= 1 && !kb && !state.pointer.active && d <= Math.max(8, totalMove)) {
+        p.x = activeTargetX;
+        p.y = activeTargetY;
+        resolveCircleObstacles(p, PLAYER_RADIUS, nearbyObs);
+        actualMoved = Math.hypot(p.x - startMoveX, p.y - startMoveY);
+        p.stridePhase = (p.stridePhase || 0) + actualMoved / 16.5;
         p.mode = 'idle';
         p.path = [];
+      } else {
+        const steps = Math.max(1, Math.ceil(totalMove / 4.5));
+        const stepDist = totalMove / steps;
+        const nx = dx / d;
+        const ny = dy / d;
+
+        for (let s = 0; s < steps; s++) {
+          const prevX = p.x;
+          const prevY = p.y;
+          p.x += nx * stepDist;
+          resolveCircleObstacles(p, PLAYER_RADIUS, nearbyObs);
+          p.y += ny * stepDist;
+          resolveCircleObstacles(p, PLAYER_RADIUS, nearbyObs);
+
+          // Tangential corner-slide fallback if grazing an obstacle edge
+          const moved = Math.hypot(p.x - prevX, p.y - prevY);
+          if (moved < stepDist * 0.28) {
+            const sx = p.x;
+            const sy = p.y;
+            const pA = { x: sx - ny * stepDist * 0.92, y: sy + nx * stepDist * 0.92 };
+            resolveCircleObstacles(pA, PLAYER_RADIUS, nearbyObs);
+            const pB = { x: sx + ny * stepDist * 0.92, y: sy - nx * stepDist * 0.92 };
+            resolveCircleObstacles(pB, PLAYER_RADIUS, nearbyObs);
+            const dA = dist(pA.x, pA.y, activeTargetX, activeTargetY);
+            const dB = dist(pB.x, pB.y, activeTargetX, activeTargetY);
+            if (dA < dB && Math.hypot(pA.x - sx, pA.y - sy) > 0.2) {
+              p.x = pA.x;
+              p.y = pA.y;
+            } else if (Math.hypot(pB.x - sx, pB.y - sy) > 0.2) {
+              p.x = pB.x;
+              p.y = pB.y;
+            } else if (p.mode === 'move') {
+              break;
+            }
+          }
+        }
+
+        actualMoved = Math.hypot(p.x - startMoveX, p.y - startMoveY);
+        p.stridePhase = (p.stridePhase || 0) + actualMoved / 16.5;
+
+        if (p.mode === 'strike' || p.dashBurst > 0) {
+          if (state.afterimages.length === 0 || dist(p.x, p.y, state.afterimages[state.afterimages.length - 1].x, state.afterimages[state.afterimages.length - 1].y) > 16) {
+            state.afterimages.push({ x: p.x, y: p.y, angle: p.angle, life: 0.78 });
+          }
+        }
+
+        if (p.mode === 'move' && p.path.length > 1 && dist(p.x, p.y, p.path[0].x, p.path[0].y) <= prof.wpReach) {
+          p.path.shift();
+        } else if (!kb && dist(p.x, p.y, p.targetX, p.targetY) <= 8 && p.mode === 'move' && !state.pointer.active) {
+          if (prof.isHighTier) {
+            p.x = p.targetX;
+            p.y = p.targetY;
+            resolveCircleObstacles(p, PLAYER_RADIUS, nearbyObs);
+          }
+          p.mode = 'idle';
+          p.path = [];
+        }
       }
     } else if (!kb && p.mode === 'move' && !state.pointer.active) {
+      if (prof.isHighTier && d <= 8) {
+        p.x = activeTargetX;
+        p.y = activeTargetY;
+        resolveCircleObstacles(p, PLAYER_RADIUS, state.obstacles);
+      }
       p.mode = 'idle';
       p.path = [];
     }
 
     // Smooth gait amplitude & strike wind-up from true movement speed
     const instSpeedNorm = actualMoved > 0.2
-      ? clamp((actualMoved / Math.max(0.001, dt)) / MOVE_SPEED, 0.35, 1.45)
+      ? clamp((actualMoved / Math.max(0.001, dt)) / prof.moveSpeed, 0.35, 1.45)
       : 0;
-    p.moveSpeedNorm = (p.moveSpeedNorm || 0) + (instSpeedNorm - (p.moveSpeedNorm || 0)) * Math.min(1, dt * 15);
+    p.moveSpeedNorm = (p.moveSpeedNorm || 0) + (instSpeedNorm - (p.moveSpeedNorm || 0)) * (1 - Math.exp(-15 * dt));
     const targetGait = actualMoved > 0.2 ? clamp(p.moveSpeedNorm, 0.35, 1.3) : 0;
-    p.gaitAmp = (p.gaitAmp || 0) + (targetGait - (p.gaitAmp || 0)) * Math.min(1, dt * 16);
+    p.gaitAmp = (p.gaitAmp || 0) + (targetGait - (p.gaitAmp || 0)) * (1 - Math.exp(-16 * dt));
     const targetWindup = p.mode === 'strike' ? 1 : 0;
-    p.strikeWindup = (p.strikeWindup || 0) + (targetWindup - (p.strikeWindup || 0)) * Math.min(1, dt * 18);
+    p.strikeWindup = (p.strikeWindup || 0) + (targetWindup - (p.strikeWindup || 0)) * (1 - Math.exp(-18 * dt));
 
     // Shadow scarf trail (settles cleanly at rest, streams with wind wave when dashing)
     let leadX = p.x - Math.cos(p.angle) * 7.5;
@@ -8704,11 +8820,20 @@
       return Math.atan2(gy - e.y, gx - e.x);
     }
 
-    if (e.navPath.length === 0 || e.navCooldown <= 0 || dist(e.navGoalX, e.navGoalY, gx, gy) > 40) {
-      e.navPath = computeNavPath(e.x, e.y, gx, gy, ENEMY_NAV_CLEAR);
-      e.navCooldown = 0.34;
-      e.navGoalX = gx;
-      e.navGoalY = gy;
+    const isHighLoad = state.levelIndex >= L50_SPEED_MIN_LEVEL_INDEX;
+    const goalShiftTol = isHighLoad ? 64 : 40;
+    const needPlan = e.navPath.length === 0 || e.navCooldown <= 0 || dist(e.navGoalX, e.navGoalY, gx, gy) > goalShiftTol;
+    if (needPlan) {
+      const canPlan = !isHighLoad || state._enemyNavBudget > 0;
+      if (canPlan) {
+        e.navPath = computeNavPath(e.x, e.y, gx, gy, ENEMY_NAV_CLEAR);
+        e.navCooldown = isHighLoad ? (0.52 + ((e.id || 0) % 7) * 0.08) : 0.34;
+        e.navGoalX = gx;
+        e.navGoalY = gy;
+        if (isHighLoad) state._enemyNavBudget--;
+      } else if (e.navPath.length === 0) {
+        return Math.atan2(gy - e.y, gx - e.x);
+      }
     }
 
     while (e.navPath.length > 1 && (
@@ -8725,6 +8850,7 @@
 
   function updateEnemies(dt) {
     const p = state.player;
+    state._enemyNavBudget = L50_ENEMY_NAV_BUDGET_PER_FRAME;
     const smoothEnemyGait = (e) => {
       const moved = e.frameMoved || 0;
       const baseSpd = Math.max(40, e.speed || 70);
@@ -9083,9 +9209,9 @@
           }
         }
 
-        e.navPath = [];
         if (e.waypoints.length > 1 && e.speed > 0) {
           if (e.waitTimer > 0) {
+            e.navPath = [];
             e.waitTimer -= dt;
             const nextWp = e.waypoints[e.wpIndex];
             const baseA = Math.atan2(nextWp.y - e.y, nextWp.x - e.x);
@@ -9095,6 +9221,7 @@
             const targetWp = e.waypoints[e.wpIndex];
             const wd = dist(e.x, e.y, targetWp.x, targetWp.y);
             if (wd < 10) {
+              e.navPath = [];
               e.wpIndex = (e.wpIndex + 1) % e.waypoints.length;
               e.waitTimer = e.wait;
               const nextWp = e.waypoints[e.wpIndex];
@@ -9104,6 +9231,8 @@
               e.angle = lerpAngle(e.angle, moveAngle, dt * 9.5);
             }
           }
+        } else {
+          e.navPath = [];
         }
       }
       smoothEnemyGait(e);
@@ -11854,7 +11983,7 @@
       lastTime = now;
       const onOpaqueMenu = state.appMode === 'home';
       if (!onOpaqueMenu) {
-        const dt = Math.min(Math.max(rawDt, 0), 0.05);
+        const dt = Number.isFinite(rawDt) ? Math.min(Math.max(rawDt, 0), MAX_FRAME_DT) : (1 / 60);
         update(dt);
         render();
       } else if (resized) {
